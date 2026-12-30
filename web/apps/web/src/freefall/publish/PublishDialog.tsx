@@ -578,7 +578,7 @@ function AccountPart({
         <span className="font-medium">Your name as the maker</span>
         <span className="block text-xs text-muted-foreground">
           {account.canSignIn
-            ? "The marketplace is on GitHub, so you sign in there once. An account is free."
+            ? "The marketplace is on GitHub, so you sign in there. An account is free."
             : "This Freefall cannot sign in to GitHub yet. A newer one can, or follow the steps there."}
         </span>
       </p>

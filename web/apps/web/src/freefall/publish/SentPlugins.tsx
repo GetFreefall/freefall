@@ -100,7 +100,7 @@ function Row({ entry, onForget }: { readonly entry: Sent; readonly onForget: () 
       </Button>
       {entry.state === "closed" ? (
         <Button size="xs" variant="ghost" onClick={onForget}>
-          Take off
+          Hide
         </Button>
       ) : null}
     </li>
