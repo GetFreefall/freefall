@@ -18,6 +18,11 @@ html[data-phone-app] {
 html[data-phone-app] body {
   -webkit-touch-callout: none;
 }
+/* No grain: a phone shows it as dirt on black, and the pages with their own background have none.
+   Twice the attribute, because a theme brings its own grain. */
+html[data-phone-app][data-phone-app] {
+  --surface-grain: none;
+}
 
 @media (max-width: 767px) {
   html[data-phone-app] {
