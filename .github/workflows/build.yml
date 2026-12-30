@@ -284,7 +284,7 @@ jobs:
           NEWS: ${{ inputs.news }}
         working-directory: release
         run: |
-          tr ';' '\n' <<< "$NEWS" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; /^$/d; s/^/- /' > notes.md
+          tr ';' '\n' <<< "${NEWS//\`/}" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; /^$/d; s/^/- /' > notes.md
           cat >> notes.md <<'NOTES'
 
           ## Which file?
