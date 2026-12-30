@@ -5,6 +5,8 @@ import { Button } from "~/components/ui/button";
 import { Switch } from "~/components/ui/switch";
 import { toastManager } from "~/components/ui/toast";
 import { openChat } from "../openChat";
+import { canPublish, openPublish } from "../publish/publish";
+import { guideOf } from "./makePlugin";
 import { type Plugin, tellPlugins, usePlugins } from "../pluginApi";
 import { openPluginPage, openPluginPanel, useRegistry, type ViewProps } from "../runtime";
 
@@ -41,6 +43,7 @@ export function PluginCard({ text = "" }: ViewProps) {
 
 function Known({ plugin, on }: { readonly plugin: Plugin; readonly on: boolean }) {
   const [busy, setBusy] = useState(false);
+  const { overview } = usePlugins();
   const crashed = useRegistry((state) => state.errors[plugin.id]);
   const panels = useRegistry((state) => state.panels);
   const pages = useRegistry((state) => state.pages);
@@ -96,13 +99,24 @@ function Known({ plugin, on }: { readonly plugin: Plugin; readonly on: boolean }
             Ask the agent to fix it
           </Button>
         ) : (
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() => write(`Change the plugin "${plugin.name}": `)}
-          >
-            Change something
-          </Button>
+          <>
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() =>
+                write(
+                  `Change my Freefall plugin "${plugin.name}". Read "Changing one" in ${guideOf(overview.folder)} first. What should be different: `,
+                )
+              }
+            >
+              Change something
+            </Button>
+            {canPublish(plugin) ? (
+              <Button size="xs" variant="outline" onClick={() => openPublish(plugin.folder)}>
+                Put it in the marketplace
+              </Button>
+            ) : null}
+          </>
         )}
       </div>
     </>

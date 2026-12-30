@@ -1,5 +1,8 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- One call of codesign in a hook of electron-builder.
+import * as NodeChildProcess from "node:child_process";
 import * as NodeModule from "node:module";
+import * as NodeUtil from "node:util";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
@@ -87,6 +90,41 @@ const writeUpdateFeed = Effect.fn("writeUpdateFeed")(function* (context: AfterPa
   );
 });
 
+class SignatureError extends Schema.TaggedError<SignatureError>()("SignatureError", {
+  cause: Schema.Defect(),
+}) {
+  override get message() {
+    return "Giving the app a name that stays the same failed";
+  }
+}
+
+/** What macOS remembers an app by, in the permissions the user gave it. */
+export const SAME_APP = 'designated => identifier "local.freefall.app"';
+
+// Without a paid certificate macOS knows an app by the exact bytes of its program, so it forgot every
+// permission with each update. This says that whatever is called local.freefall.app is the same app. The step
+// after this one (electronFuses, resetAdHocDarwinSignature) signs again and keeps it.
+const keepPermissions = Effect.fn("keepPermissions")(function* (context: AfterPackContext) {
+  const path = yield* Path.Path;
+  const app = path.join(context.appOutDir, `${context.packager.appInfo.productFilename}.app`);
+  const sign = (...options: readonly string[]) =>
+    Effect.tryPromise({
+      try: () =>
+        NodeUtil.promisify(NodeChildProcess.execFile)("/usr/bin/codesign", [
+          "--force",
+          "--sign",
+          "-",
+          "--preserve-metadata=entitlements,flags,runtime",
+          ...options,
+          app,
+        ]),
+      catch: (cause) => new SignatureError({ cause }),
+    });
+  // Everything in it first: a helper has another name, and may not claim this one.
+  yield* sign("--deep");
+  yield* sign(`-r=${SAME_APP}`);
+});
+
 const afterPackEffect = Effect.fn("macosAfterPack")(function* (context: AfterPackContext) {
   yield* writeUpdateFeed(context);
   yield* pinUnpackedAssetTimes(context);
@@ -94,6 +132,7 @@ const afterPackEffect = Effect.fn("macosAfterPack")(function* (context: AfterPac
     try: () => prepareServerCompileCache(context),
     catch: (cause) => new ServerCompileCacheError({ cause }),
   });
+  yield* keepPermissions(context);
 });
 
 export default function afterPack(context: AfterPackContext): Promise<void> {

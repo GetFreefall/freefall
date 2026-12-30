@@ -15,6 +15,7 @@ import { agentsText } from "./forAgents.mjs";
 import { listChats } from "./import.mjs";
 import { readManifest } from "./manifest.mjs";
 import { makeMarket } from "./market.mjs";
+import { makePublish } from "./publish.mjs";
 import { lookAtShare, packPlugin } from "./share.mjs";
 import { allowToRun, move, readLoads, startOf, stopTree, typedFolder } from "./system.mjs";
 import { readZip } from "./zip.mjs";
@@ -39,6 +40,8 @@ const KEY = NodeCrypto.randomBytes(24).toString("hex");
 const ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const MAX_BODY = 1_000_000;
 const MAX_PLUGIN_FILE = 200_000_000;
+/** A picture of 1 MB, written as text. */
+const MAX_PUBLISH = 3_000_000;
 /** How long a page waits for news before it asks again. */
 const NEWS_MS = 25_000;
 /** A program with "when": "used" stops after nobody looked at its plugin for this long. */
@@ -147,6 +150,7 @@ function readPlugins() {
         version: "",
         agents: "",
         beta: false,
+        private: false,
         startup: false,
         shows: null,
         main: null,
@@ -366,6 +370,7 @@ function overview() {
     description: plugin.description,
     version: plugin.version,
     beta: plugin.beta,
+    private: plugin.private,
     startup: plugin.startup,
     shows: plugin.shows,
     folder: plugin.folder,
@@ -678,8 +683,8 @@ async function bytesOf(request, most) {
   return Buffer.concat(parts);
 }
 
-async function bodyOf(request) {
-  const bytes = await bytesOf(request, MAX_BODY);
+async function bodyOf(request, most = MAX_BODY) {
+  const bytes = await bytesOf(request, most);
   try {
     return JSON.parse(bytes.toString("utf8")) ?? {};
   } catch {
@@ -752,6 +757,24 @@ const sameKey = (given) =>
   given.length === KEY.length &&
   NodeCrypto.timingSafeEqual(Buffer.from(given), Buffer.from(KEY));
 
+/** Settings > Plugins > Browse > Put yours in, see publish.mjs. */
+const PUBLISH = {
+  "sign-in": () => publish.signIn(),
+  "sign-out": () => publish.signOut(),
+  send: ({ folder, ...given }) => publish.send(ownIn(folder), given),
+  forget({ id }) {
+    need(typeof id === "string" && ID.test(id), "Which plugin?");
+    publish.forget(id);
+    return {};
+  },
+};
+function ownIn(folder) {
+  const plugin = pluginIn(folder);
+  need(plugin.error === null, `This plugin does not work yet: ${plugin.error}`);
+  need(!isFromMarket(plugin), "It came from the marketplace");
+  return plugin;
+}
+
 const server = NodeHttp.createServer(async (request, response) => {
   try {
     if (!sameKey(request.headers["x-freefall-key"]))
@@ -778,6 +801,29 @@ const server = NodeHttp.createServer(async (request, response) => {
         response.writeHead(200, {
           "Content-Type": TYPES[NodePath.extname(name).toLowerCase()] ?? "application/octet-stream",
           "Cache-Control": "private, max-age=86400",
+          "X-Content-Type-Options": "nosniff",
+        });
+        return response.end(bytes);
+      }
+      if (url.pathname === "/api/publish/account") {
+        return send(response, 200, await publish.account());
+      }
+      if (url.pathname === "/api/publish/sent") {
+        return send(response, 200, { sent: await publish.sent() });
+      }
+      if (url.pathname === "/api/publish/look") {
+        const { folder } = ownIn(url.searchParams.get("folder"));
+        // The newest list, or the last one we have: it says which version comes next.
+        await market.list();
+        return send(response, 200, publish.prepare({ folder }));
+      }
+      if (url.pathname === "/api/publish/picture") {
+        const { folder } = ownIn(url.searchParams.get("folder"));
+        const name = url.searchParams.get("name") ?? "";
+        const bytes = publish.picture(folder, name);
+        response.writeHead(200, {
+          "Content-Type": TYPES[NodePath.extname(name).toLowerCase()] ?? "image/jpeg",
+          "Cache-Control": "no-store",
           "X-Content-Type-Options": "nosniff",
         });
         return response.end(bytes);
@@ -809,6 +855,11 @@ const server = NodeHttp.createServer(async (request, response) => {
       await install(bytes, { id, version: wanted });
       await look();
       return send(response, 200, { installed: id, ...newest() });
+    }
+    if (request.method === "POST" && name.startsWith("publish/")) {
+      const action = name.slice("publish/".length);
+      if (!Object.hasOwn(PUBLISH, action)) return send(response, 404, { error: "Nothing here" });
+      return send(response, 200, await PUBLISH[action](await bodyOf(request, MAX_PUBLISH)));
     }
     if (request.method === "POST" && name.startsWith("alerts/")) {
       const body = await bodyOf(request);
@@ -842,6 +893,12 @@ const market = makeMarket({
     void look();
   },
 });
+const publish = makePublish({
+  home: HOME,
+  write: writeWhole,
+  find: market.find,
+  refuse: (message) => new Refused(message),
+});
 const alerts = makeAlerts({
   home: HOME,
   write: writeWhole,
@@ -854,6 +911,7 @@ const alerts = makeAlerts({
 // The guide belongs to this version of the app, so agents always read the right one.
 NodeFS.copyFileSync(NodePath.join(RESOURCES, "PLUGINS.md"), NodePath.join(PLUGINS, "PLUGINS.md"));
 NodeFS.copyFileSync(NodePath.join(RESOURCES, "manifest.mjs"), NodePath.join(PLUGINS, ".check.mjs"));
+NodeFS.copyFileSync(NodePath.join(RESOURCES, "off.mjs"), NodePath.join(PLUGINS, ".off.mjs"));
 // A folder with a dot is no plugin: this one is only there to read.
 NodeFS.cpSync(NodePath.join(RESOURCES, "example-notes"), NodePath.join(PLUGINS, ".example"), {
   recursive: true,
@@ -893,6 +951,7 @@ function leave() {
   leaving = true;
   alerts.stop();
   market.stop();
+  publish.stop();
   // Another program may use one that is marked "keep"; the next start finds it on its port.
   for (const entry of running.values()) if (!JSON.parse(entry.spec).keep) stop(entry);
   try {

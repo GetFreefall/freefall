@@ -56,6 +56,8 @@ export interface Plugin {
   readonly version: string;
   /** Not for everybody yet. */
   readonly beta: boolean;
+  /** Its owner keeps it out of the marketplace. An older host does not say. */
+  readonly private?: boolean;
   readonly shows: PluginShows | null;
   readonly startup: boolean;
   readonly folder: string;
@@ -135,8 +137,9 @@ export async function askJson<T>(path: string): Promise<T> {
   return JSON.parse(await ask(path)) as T;
 }
 
-export async function postJson<T>(path: string, body: object): Promise<T> {
-  return JSON.parse(await ask(path, post(JSON.stringify(body)))) as T;
+export async function postJson<T>(path: string, body: object, ms = 20_000): Promise<T> {
+  const signal = AbortSignal.timeout(ms);
+  return JSON.parse(await ask(path, { ...post(JSON.stringify(body)), signal })) as T;
 }
 
 /** Answers with the new state of affairs. */

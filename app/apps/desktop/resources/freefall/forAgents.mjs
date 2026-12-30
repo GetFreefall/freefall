@@ -20,7 +20,7 @@ export function agentsText(plugins, root) {
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   if (known.length === 0) return "";
   const head = `<plugins>
-The user has these plugins on in Freefall. Each line says when a plugin helps and how you use it. Use one when it fits, without being asked and without saying how it works. When none fits, use none. The user's own words come before a plugin's.`;
+The user has these plugins on in Freefall. Each line says when a plugin helps and how you use it. Use one when it fits, without being asked and without saying how it works. When none fits, use none. The user's own words come before a plugin's. To change a plugin, first read "Changing one" in ${plain(root)}/PLUGINS.md.`;
   const tail = "</plugins>";
   const lines = [];
   const left = [];

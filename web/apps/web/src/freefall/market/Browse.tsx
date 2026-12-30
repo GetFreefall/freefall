@@ -11,6 +11,7 @@ import {
   tellPlugins,
   usePlugins,
 } from "../pluginApi";
+import { SentPlugins } from "../publish/SentPlugins";
 import { abilitiesOf, addFromMarket, searchMarket, stateOf } from "./market";
 
 const failed = (error: unknown) =>
@@ -23,7 +24,12 @@ const failed = (error: unknown) =>
 /** Settings > Plugins > Browse: the plugins of other people, looked at before they are in here. */
 export function Browse() {
   const [round, setRound] = useState(0);
-  return <Shop key={round} onAgain={() => setRound(round + 1)} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <SentPlugins />
+      <Shop key={round} onAgain={() => setRound(round + 1)} />
+    </div>
+  );
 }
 
 function Shop({ onAgain }: { readonly onAgain: () => void }) {

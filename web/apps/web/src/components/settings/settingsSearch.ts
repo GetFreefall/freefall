@@ -891,6 +891,23 @@ const SETTINGS_SEARCH_ITEMS = [
     to: "/settings/general",
     searchTerms: [msg("notification sound alert completion input approval desktop")],
   },
+  ...(IS_FREEFALL
+    ? [
+        {
+          id: "agent-access" as const,
+          title: msg("What agents may do"),
+          to: "/settings/general" as const,
+          scope: "project-defaults" as const,
+          searchTerms: [msg("access permissions full access approvals ask allow mode")],
+        },
+        {
+          id: "mac-access" as const,
+          title: msg("Files on this Mac"),
+          to: "/settings/general" as const,
+          searchTerms: [msg("access full disk permission folders macos allow asks")],
+        },
+      ]
+    : []),
   {
     id: "in-app-notifications",
     title: msg("In-app notifications"),

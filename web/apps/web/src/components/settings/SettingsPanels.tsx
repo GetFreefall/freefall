@@ -146,6 +146,7 @@ import { confirmAndInstallLocalUpdate, downloadLocalUpdate } from "../sidebar/Si
 import { useUpdateEverythingRun } from "../sidebar/updateEverythingRun";
 import { awaitsTrackSwitch, channelSwitchLabel } from "../sidebar/updateEverything.logic";
 import { isHostedByThisApp } from "../sidebar/useUpdateEverything";
+import { AccessSettings } from "~/freefall/access/AccessSettings";
 import { IS_FREEFALL } from "~/freefall/mode";
 import { FREEFALL_DOWNLOADS } from "~/freefall/version";
 import { Origin } from "~/freefall/Origin";
@@ -878,6 +879,7 @@ export function GeneralSettingsPanel() {
 
   return (
     <SettingsPageContainer>
+      {IS_FREEFALL ? <AccessSettings /> : null}
       <SettingsSection id="notifications" title={gt`Notifications`}>
         <NotificationSettings />
         <SettingsRow

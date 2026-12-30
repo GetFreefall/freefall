@@ -2,7 +2,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { FolderOpenIcon, PlusIcon } from "~/classicIcons";
-import { useNavigateToMainApp } from "~/components/sidebar/mainAppLocation";
 import {
   SettingsPageContainer,
   SettingsRow,
@@ -20,11 +19,11 @@ import { usePrimaryEnvironmentId } from "~/state/environments";
 import { shellEnvironment } from "~/state/shell";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { AlertsSettings } from "./alerts/AlertsSettings";
+import { useAskAgent } from "./askAgent";
 import { BUILT_IN, builtInOn } from "./builtIn";
 import { guideOf, openPluginMaker } from "./maker/makePlugin";
 import { Browse } from "./market/Browse";
 import { addFromMarket } from "./market/market";
-import { openChat } from "./openChat";
 import {
   askJson,
   installPlugin,
@@ -42,6 +41,7 @@ import {
   tellPlugins,
   usePlugins,
 } from "./pluginApi";
+import { canPublish, openPublish } from "./publish/publish";
 import { useRegistry } from "./runtime";
 
 const failed = (error: unknown) =>
@@ -129,7 +129,7 @@ export function PluginsSettings() {
               onOpen={openFolder}
               onAsk={(wish = "What should be different: ") =>
                 askAgent(
-                  `Change my Freefall plugin "${plugin.name}" in ${plugin.folder}. Read ${guide} first. ${wish}`,
+                  `Change my Freefall plugin "${plugin.name}" in ${plugin.folder}. Read "Changing one" in ${guide} first. ${wish}`,
                 )
               }
             />
@@ -247,23 +247,6 @@ function AddPlugin({
   );
 }
 
-/** Goes back to the chat and leaves the beginning of a message there. */
-function useAskAgent() {
-  const back = useNavigateToMainApp();
-  return (text: string) => {
-    void back();
-    const until = Date.now() + 5_000;
-    const write = () => {
-      const composer = openChat()?.composer.current;
-      if (composer?.insertTextAtEnd(text, { ensureLeadingBoundary: true })) return;
-      if (Date.now() < until) setTimeout(write, 150);
-      else failed("Open a chat first, then try again.");
-    };
-    // The page it came from still has to appear.
-    setTimeout(write, 250);
-  };
-}
-
 /** Shows a folder in Finder, File Explorer or Files. Nothing on a phone, where it would open on the computer. */
 function useOpenFolder(): ((folder: string) => void) | undefined {
   const environmentId = usePrimaryEnvironmentId();
@@ -359,6 +342,11 @@ function PluginRow({
             Ask an agent to change it
           </Button>
           {plugin.error === null ? <SharePlugin plugin={plugin} onAsk={onAsk} /> : null}
+          {canPublish(plugin) ? (
+            <Button size="xs" variant="outline" onClick={() => openPublish(plugin.folder)}>
+              Put it in the marketplace
+            </Button>
+          ) : null}
           {onOpen ? (
             <Button size="xs" variant="outline" onClick={() => onOpen(plugin.folder)}>
               Open folder

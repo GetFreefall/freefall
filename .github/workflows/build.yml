@@ -175,6 +175,8 @@ jobs:
           cp -R "$RUNNER_TEMP/dmg/Freefall.app" "$RUNNER_TEMP/Freefall.app"
           hdiutil detach "$RUNNER_TEMP/dmg" -force
           codesign --verify --deep "$RUNNER_TEMP/Freefall.app"
+          # With this, macOS remembers what the user allowed, also after an update.
+          codesign -d -r- "$RUNNER_TEMP/Freefall.app" 2>&1 | grep -F 'designated => identifier "local.freefall.app"'
           node scripts/try-app.mjs "$RUNNER_TEMP/Freefall.app/Contents/MacOS/Freefall"
       - name: Does it update itself? (Mac)
         if: matrix.platform == 'mac'

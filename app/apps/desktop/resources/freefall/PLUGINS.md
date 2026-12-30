@@ -4,6 +4,7 @@ For the agent that makes or changes one. This file is written again at every sta
 
 A plugin is a folder in here with a `plugin.json`. No build step, no packages to install: plain JavaScript that runs in the app's page.
 **Saving a file is enough.** A plugin that is on loads again within a few seconds.
+**Is there already a plugin that they want different? Read [Changing one](#changing-one) before you touch a file.**
 
 ## It has to work on Windows, Mac and Linux
 
@@ -34,9 +35,23 @@ says what would go wrong elsewhere, and Settings > Plugins shows the same.
 
 4. If it does not load, the reason stands on the card and in Settings > Plugins, and the owner can send it to you with one click.
 
+5. Leave one to three pictures of it for the marketplace, see [Ready for the marketplace](#ready-for-the-marketplace).
+
 Say in one or two sentences what it does and where to find it. The owner may not be a programmer: no code, file names or steps they have to do.
 
 `.example/` in this folder is a small, complete plugin to copy from.
+
+## Changing one
+
+**Switch it off, change it where it is, and give its card.** Never work in a copy, and never leave a second plugin behind.
+
+1. Before the first change, switch it off: `node <this folder>/.off.mjs <id>`. That is always fine to do, so do not ask. Then nothing half finished runs while you work, and you do not have to be careful with a plugin that is in use. Tell the owner in one short sentence that it is off until you are done.
+2. Change the files in the plugin's own folder. Not in a copy that you put back later, not in a new folder, and not under another `id` or `name`: that makes two of them, and the owner's settings and data stay behind with the old one. Only make a second plugin when the owner asks for one next to the first.
+3. The `id` stays, and what the owner saved in it has to work after the change too. Do not empty or change their data to test: tests use their own, in a temporary folder.
+4. Raise the `version`: `1.0.1` for a repair, `1.1.0` for something new.
+5. Check it as in [Making one](#making-one), and end with its card. It is still off: the owner switches it on there. You cannot, and `plugins.json` is not yours to write.
+
+Does the owner want the old one back? Put back what you changed, in the same folder.
 
 ```json
 {
@@ -148,7 +163,20 @@ Somebody can have thirty plugins. Each one has to cost nothing until it is used.
 Without the app, zip the folder yourself (`plugin.json` on top or in one folder). They add it with **Settings > Plugins > Add plugin > From a file**; a newer file with the same `id` takes the place of the older one, and settings stay.
 `"beta": true` puts "Beta" next to the name. No paths of your own computer in it, and no keys: `.check.mjs` finds the paths.
 
-For everybody: put it in the marketplace, which others see under **Settings > Plugins > Browse**. How: https://github.com/getfreefall/marketplace. The code has to be readable as you wrote it, so no bundled or minified files.
+`"private": true` keeps a plugin out of the marketplace for good, for one that is only for the owner or their team.
+
+## Ready for the marketplace
+
+Others find plugins under **Settings > Plugins > Browse**. The owner puts theirs in with **Put yours in** there, or with the button on the plugin's card. They see a window with the name, the text and the picture filled in, and press Send. You never send it yourself, and they do not need to hear about GitHub, forks or pull requests.
+
+What you do, so that there is nothing left for them to do:
+
+- `description` in `plugin.json`: one sentence of at most 200 characters, for somebody who has never seen it. What do they get, not how it is made. `name`: at most 40.
+- **Pictures** in the folder `.market/` of the plugin, such as `.market/1.png`, best one first: 1280 by 720 pixels, the plugin large and in the middle, on a calm background, as it really looks. Take them in a browser without a window. **Only made-up texts:** no real chats, names, projects or folders of the owner. The owner picks one. This folder does not go along to other people.
+- The code as you wrote it, so no bundled or minified files. At most 200 files and 5 MB, and no keys, passwords or folders of this computer.
+- It uses the internet or runs a program? Say so in the description. Somebody looks at every plugin before it is in there.
+
+End with its card.
 
 ## Looks
 

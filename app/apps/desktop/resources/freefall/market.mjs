@@ -140,6 +140,8 @@ export function makeMarket({ home, write, inUse, changed }) {
       }
       return { plugins: known.plugins, problem };
     },
+    /** Its entry in the last list, or null. */
+    find: (id) => known.plugins.find((plugin) => plugin.id === id) ?? null,
     async picture(id) {
       const { picture } = find(id);
       if (picture === null) throw new Error("It has no picture");
