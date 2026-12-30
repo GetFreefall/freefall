@@ -14,7 +14,7 @@ import { filesOf } from "./share.mjs";
 
 const REPOSITORY = "getfreefall/marketplace";
 /** The sign-in "Freefall" of the organization getfreefall on GitHub. Everybody may see this number. */
-const CLIENT_ID = process.env.FREEFALL_GITHUB_CLIENT || "";
+const CLIENT_ID = process.env.FREEFALL_GITHUB_CLIENT || "Ov23li1RaRyhnIBJwkXF";
 /** For tests: one address that answers for both of GitHub's. */
 const PRETEND = process.env.FREEFALL_GITHUB;
 const API = PRETEND || "https://api.github.com";
