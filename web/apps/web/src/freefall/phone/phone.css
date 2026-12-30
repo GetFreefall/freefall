@@ -1,0 +1,559 @@
+/* Freefall opened from the home screen of a phone. `data-phone-app` is only there then. */
+html[data-phone-app] {
+  --phone-glass: color-mix(
+    in srgb,
+    var(--foreground) 8%,
+    color-mix(in srgb, var(--background) 72%, transparent)
+  );
+  --phone-edge: color-mix(in srgb, var(--foreground) 12%, transparent);
+  --phone-touch: 44px;
+  --phone-gap: 14px;
+  --phone-bottom: max(12px, calc(env(safe-area-inset-bottom) - 8px));
+  /* The room the bar takes from what scrolls under it. */
+  --phone-bar-room: calc(var(--phone-bottom) + 60px + 12px);
+  --phone-height: 100dvh;
+  --phone-top: 0px;
+  -webkit-tap-highlight-color: transparent;
+}
+html[data-phone-app] body {
+  -webkit-touch-callout: none;
+}
+
+@media (max-width: 767px) {
+  html[data-phone-app] {
+    --workspace-topbar-height: 60px;
+    --workspace-controls-top: max(env(safe-area-inset-top), 0px);
+    --workspace-gutter: var(--phone-gap);
+    --workspace-controls-left-inset: var(--phone-gap);
+    --workspace-controls-right: calc(env(safe-area-inset-right) + var(--phone-gap));
+  }
+
+  /* An iPhone zooms in on a field with smaller text, and stays there. */
+  html[data-phone-app] :is(input, textarea, select):not([type="checkbox"], [type="radio"]) {
+    font-size: max(16px, 1em) !important;
+  }
+  html[data-phone-app] :is(button, a, [role="button"], [role="menuitem"], [data-sidebar-row]) {
+    touch-action: manipulation;
+  }
+  html[data-phone-app] :is([data-phone-chats], [data-chat-header], [data-phone-bar]) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  html[data-phone-app],
+  html[data-phone-app] body {
+    height: var(--phone-height);
+    min-height: 0;
+  }
+  html[data-phone-app] #root {
+    position: fixed;
+    inset: var(--phone-top) 0 auto;
+    height: var(--phone-height);
+  }
+  /* Their own height is that of the whole window, and cannot be overruled. */
+  html[data-phone-app] :is([data-slot="sidebar-wrapper"], [data-slot="sidebar-inset"]) {
+    max-height: 100%;
+  }
+  /* With the keyboard up there is no line of the phone at the bottom to stay clear of. */
+  html[data-phone-typing] .chat-composer-lane {
+    padding-bottom: 0;
+  }
+
+  /* Glass */
+  html[data-phone-app] [data-phone-glass] {
+    background: var(--phone-glass);
+    border: 1px solid var(--phone-edge);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    border-radius: 999px;
+  }
+  html[data-phone-app] [data-phone-back] {
+    display: grid;
+    place-items: center;
+    width: var(--phone-touch);
+    height: var(--phone-touch);
+    color: var(--foreground);
+    pointer-events: auto;
+  }
+  html[data-phone-app] [data-phone-back] svg {
+    width: 24px;
+    height: 24px;
+    translate: -1px 0;
+  }
+  html[data-phone-app] :is([data-phone-back], [data-phone-bar] button, [data-phone-icon]):active {
+    opacity: 0.55;
+  }
+
+  /* The bar at the bottom */
+  html[data-phone-app] [data-phone-bar] {
+    position: fixed;
+    inset-inline: calc(env(safe-area-inset-left) + var(--phone-gap))
+      calc(env(safe-area-inset-right) + var(--phone-gap));
+    top: calc(var(--phone-height) - var(--phone-bottom) - 60px);
+    z-index: 45;
+    display: flex;
+    gap: 10px;
+    height: 60px;
+  }
+  html[data-phone-typing] [data-phone-bar] {
+    display: none;
+  }
+  html[data-phone-app] [data-phone-bar] nav {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    padding: 4px;
+  }
+  html[data-phone-app] [data-phone-bar] button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--foreground);
+  }
+  html[data-phone-app] [data-phone-bar] nav button {
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+    border-radius: 999px;
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--muted-foreground);
+  }
+  html[data-phone-app] [data-phone-bar] nav button[aria-current] {
+    background: color-mix(in srgb, var(--foreground) 12%, transparent);
+    color: var(--foreground);
+  }
+  html[data-phone-app] [data-phone-bar] svg {
+    width: 22px;
+    height: 22px;
+  }
+  html[data-phone-app] [data-phone-bar] > button {
+    width: 60px;
+    flex: none;
+  }
+  html[data-phone-app] [data-phone-bar] > button svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* The list of chats */
+  html[data-phone-app] [data-phone-chats] {
+    top: var(--phone-top);
+    bottom: auto;
+    height: var(--phone-height);
+    background-color: var(--background);
+    --sidebar: var(--background);
+    --sidebar-content-inset: 10px;
+  }
+  html[data-phone-app] [data-phone-chats-header] {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 6px var(--phone-gap) 4px;
+  }
+  html[data-phone-app] [data-phone-title] {
+    align-self: center;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 44px;
+    letter-spacing: -0.02em;
+  }
+  html[data-phone-app] [data-phone-chats-header] [data-inbox-tools] {
+    display: contents;
+  }
+  html[data-phone-app]
+    [data-phone-chats-header]
+    [data-inbox-search][data-inbox-search][data-inbox-search][data-inbox-search] {
+    position: relative;
+    grid-area: 2 / 1 / 3 / 3;
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--foreground) 8%, transparent);
+    box-shadow: none;
+  }
+  html[data-phone-app]
+    [data-phone-chats-header]
+    [data-inbox-search][data-inbox-search][data-inbox-search][data-inbox-search]
+    input {
+    position: static;
+    opacity: 1;
+  }
+  html[data-phone-app] [data-phone-chats-header] [data-inbox-tools] > :not([data-inbox-search]) {
+    display: flex !important;
+    grid-area: 1 / 2 / 2 / 3;
+    align-self: center;
+    height: var(--phone-touch);
+    padding-inline: 4px;
+    background: var(--phone-glass);
+    border: 1px solid var(--phone-edge);
+    border-radius: 999px;
+  }
+  html[data-phone-app] [data-inbox-tools] > :not([data-inbox-search]) button {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    background: none;
+    color: var(--foreground);
+  }
+  html[data-phone-app] [data-inbox-tools] > :not([data-inbox-search]) button svg {
+    width: 21px;
+    height: 21px;
+    color: inherit;
+  }
+  /* The bar has the button for a new chat. */
+  html[data-phone-app]
+    [data-inbox-tools]
+    > :not([data-inbox-search])
+    > button[aria-label="New thread"] {
+    display: none;
+  }
+  html[data-phone-app] [data-phone-chats] [data-slot="sidebar-content"] {
+    padding-bottom: var(--phone-bar-room);
+  }
+  html[data-phone-app] [data-phone-chats] [data-slot="sidebar-footer"] {
+    position: absolute;
+    inset-inline: 0;
+    bottom: var(--phone-bar-room);
+    padding-block: 0;
+    pointer-events: none;
+  }
+  html[data-phone-app] [data-phone-chats] [data-slot="sidebar-footer"] :is(button, a, [role]) {
+    pointer-events: auto;
+  }
+
+  /* Holding the row has this too. */
+  html[data-phone-app] [data-phone-chats] [aria-label="Unpin thread"] {
+    display: none;
+  }
+  html[data-phone-app] [data-freefall-tabs] {
+    padding: 6px var(--phone-gap) 4px;
+  }
+
+  /* The other pages with the bar */
+  html[data-phone-app] [data-phone-screen="tab"] header {
+    padding-inline: var(--phone-gap) !important;
+  }
+  html[data-phone-app] [data-phone-screen="tab"] header h1 {
+    font-size: 26px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+  }
+  html[data-phone-app]
+    [data-phone-screen="tab"]
+    :is([data-settings-pane-close], [aria-label="Close usage"]) {
+    display: none;
+  }
+  html[data-phone-app] [data-phone-screen="tab"] [data-slot="scroll-area-viewport"],
+  html[data-phone-app] [data-phone-screen="tab"] [data-slot="sidebar-inset"] .overflow-y-auto {
+    padding-bottom: var(--phone-bar-room);
+  }
+
+  /* Pages of the settings */
+  html[data-phone-app] [data-phone-screen="settings"] header {
+    padding-inline: var(--phone-gap) !important;
+  }
+  html[data-phone-app] [data-phone-screen="settings"] [data-settings-page-back] {
+    display: grid;
+    place-items: center;
+    width: var(--phone-touch);
+    height: var(--phone-touch);
+    margin: 0;
+    padding: 0;
+    background: var(--phone-glass);
+    border: 1px solid var(--phone-edge);
+    border-radius: 999px;
+    color: var(--foreground);
+  }
+  html[data-phone-app] [data-settings-page-back] svg {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    translate: -1px 0;
+  }
+  html[data-phone-app] [data-settings-page-back] [data-settings-title-label] {
+    display: none;
+  }
+  html[data-phone-app] [data-phone-screen] header > [data-settings-pane-title]:not(#x) {
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    scrollbar-gutter: auto;
+  }
+  html[data-phone-app] [data-settings-pane-close] {
+    display: none;
+  }
+
+  /* A chat */
+  html[data-phone-app] [data-phone-screen="page"],
+  html[data-phone-app] [data-phone-screen="new"] {
+    --workspace-titlebar-content-left: calc(
+      env(safe-area-inset-left) + var(--phone-gap) + var(--phone-touch) + 10px
+    );
+  }
+  html[data-phone-app] [data-phone-chat-title] {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    padding-right: 156px;
+  }
+  html[data-phone-app] [data-phone-screen="new"] [data-phone-chat-title] {
+    padding-right: 0;
+  }
+  html[data-phone-app] [data-phone-chat-title] button {
+    display: flex;
+    max-width: 100%;
+    flex-direction: column;
+    text-align: start;
+  }
+  html[data-phone-app] [data-phone-chat-title] :is(h2, span) {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  html[data-phone-app] [data-phone-chat-title] h2 {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 21px;
+    letter-spacing: -0.01em;
+  }
+  html[data-phone-app] [data-phone-chat-title] span {
+    font-size: 12.5px;
+    line-height: 16px;
+    color: var(--muted-foreground);
+  }
+  /* A chat that has not started has no files or changes yet. */
+  html[data-phone-app] [data-phone-screen="new"] [data-workspace-titlebar-controls] {
+    display: none;
+  }
+  html[data-phone-app] [data-panel-layout-controls] {
+    height: var(--phone-touch);
+    gap: 0;
+    padding-inline: 3px;
+  }
+  html[data-phone-app] [data-panel-layout-controls] > [data-thread-panel-toggle] {
+    order: 1;
+  }
+  html[data-phone-app] [data-panel-layout-controls] > :has([data-right-panel-toggle]) {
+    order: 2;
+  }
+  html[data-phone-app] [data-panel-layout-controls] button {
+    width: 46px;
+    height: 42px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 999px;
+    color: var(--foreground);
+  }
+  html[data-phone-app] [data-panel-layout-controls] button svg {
+    width: 21px !important;
+    height: 21px !important;
+    opacity: 1;
+  }
+
+  /* What opens beside the chat on a computer is a page here. */
+  html[data-phone-app] [data-slot="sheet-popup"]:has([data-phone-back]) {
+    width: 100% !important;
+    max-width: none !important;
+    border: 0;
+    padding-top: max(env(safe-area-inset-top), 0px);
+    padding-bottom: max(env(safe-area-inset-bottom), 0px);
+    background: var(--background);
+  }
+  html[data-phone-app] [data-slot="sheet-popup"] [data-phone-back] {
+    position: absolute;
+    z-index: 60;
+    top: calc(max(env(safe-area-inset-top), 0px) + 8px);
+    left: var(--phone-gap);
+  }
+  html[data-phone-app] [data-slot="sheet-popup"] [data-right-panel-tabbar] {
+    padding-inline: calc(var(--phone-gap) + var(--phone-touch) + 8px) var(--phone-gap) !important;
+  }
+  html[data-phone-app]
+    [data-slot="sheet-popup"]
+    :is(
+      [data-panel-layout-controls],
+      [aria-label="Maximize panel"],
+      [aria-label="Restore panel size"]
+    ) {
+    display: none;
+  }
+  html[data-phone-app]:has([data-slot="sheet-popup"][data-open] [data-phone-back])
+    [data-sidebar-control] {
+    visibility: hidden;
+  }
+  html[data-phone-app]
+    [data-slot="sheet-popup"]
+    [data-right-panel-tabbar]
+    button[aria-haspopup="menu"] {
+    width: 40px;
+    height: 40px;
+  }
+  html[data-phone-app] kbd {
+    display: none !important;
+  }
+
+  /* Menus come up from the bottom, where the thumb is. */
+  html[data-phone-app]
+    :is(
+      [data-slot="menu-positioner"],
+      [data-slot="popover-positioner"],
+      [data-slot="select-positioner"],
+      [data-slot="combobox-positioner"]
+    ):not(:has([data-slot="tooltip-popup"])) {
+    --available-height: calc(var(--phone-height) * 0.76) !important;
+    --available-width: 100vw !important;
+    position: fixed !important;
+    inset: var(--phone-top) 0 auto 0 !important;
+    display: flex;
+    align-items: flex-end;
+    pointer-events: none;
+    width: 100% !important;
+    max-width: none !important;
+    height: var(--phone-height) !important;
+    max-height: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  html[data-phone-app]
+    :is(
+      [data-slot="menu-popup"],
+      [data-slot="popover-popup"],
+      [data-slot="select-popup"],
+      [data-slot="combobox-popup"]
+    ),
+  html[data-phone-app] [data-slot="combobox-positioner"] > *,
+  html[data-phone-app] [data-context-menu] {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: calc(var(--phone-height) * 0.76) !important;
+    border-radius: 24px 24px 0 0 !important;
+    scale: 1 !important;
+  }
+  html[data-phone-app]
+    :is([data-slot="menu-popup"], [data-slot="popover-popup"], [data-slot="select-popup"]),
+  html[data-phone-app] [data-slot="combobox-positioner"] > *,
+  html[data-phone-app] [data-context-menu] {
+    padding: 10px 8px max(12px, env(safe-area-inset-bottom)) !important;
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 45%) !important;
+    pointer-events: auto;
+    background: var(--popover) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation: phone-sheet 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  html[data-phone-app] [data-slot="combobox-positioner"] [data-slot="combobox-popup"] {
+    padding: 0 !important;
+    box-shadow: none !important;
+  }
+  html[data-phone-app]
+    :is(
+      [data-slot="menu-popup"],
+      [data-slot="popover-popup"],
+      [data-slot="select-popup"]
+    )[data-ending-style] {
+    translate: 0 100%;
+    opacity: 1 !important;
+    transition: translate 0.2s ease-in !important;
+  }
+  html[data-phone-app] [data-context-menu] {
+    inset: calc(var(--phone-top) + var(--phone-height)) 0 auto 0 !important;
+    translate: 0 -100%;
+    animation-name: phone-menu !important;
+    overflow-y: auto;
+  }
+  html[data-phone-app] [data-context-menu] > div {
+    max-width: none;
+    max-height: none;
+  }
+  html[data-phone-app]
+    :is(
+      [data-slot="menu-item"],
+      [data-slot="menu-checkbox-item"],
+      [data-slot="menu-radio-item"],
+      [data-slot="menu-sub-trigger"],
+      [data-slot="select-item"],
+      [data-slot="combobox-item"],
+      [data-context-menu] button
+    ),
+  html[data-phone-app] [data-context-menu] button {
+    min-height: 46px;
+    padding-inline: 14px;
+    border-radius: 14px;
+    font-size: 16px;
+    gap: 12px;
+  }
+}
+
+@keyframes phone-menu {
+  from {
+    translate: 0 0;
+  }
+}
+@keyframes phone-sheet {
+  from {
+    translate: 0 100%;
+  }
+}
+
+/* One page slides over the other */
+html:active-view-transition-type(phone-push, phone-pop) * {
+  view-transition-name: none !important;
+}
+html:active-view-transition-type(phone-push, phone-pop) {
+  view-transition-name: root !important;
+}
+html:active-view-transition-type(phone-push, phone-pop)::view-transition {
+  background: var(--background);
+}
+html:active-view-transition-type(phone-push, phone-pop)::view-transition-old(root),
+html:active-view-transition-type(phone-push, phone-pop)::view-transition-new(root) {
+  mix-blend-mode: normal;
+  /* Not the shorthand: the build turns one without a name into "none". */
+  animation-duration: 0.34s;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-fill-mode: both;
+}
+html:active-view-transition-type(phone-push)::view-transition-old(root) {
+  animation-name: phone-behind;
+}
+html:active-view-transition-type(phone-push)::view-transition-new(root) {
+  z-index: 1;
+  animation-name: phone-in;
+}
+html:active-view-transition-type(phone-pop)::view-transition-old(root) {
+  z-index: 1;
+  animation-name: phone-in;
+  animation-direction: reverse;
+}
+html:active-view-transition-type(phone-pop)::view-transition-new(root) {
+  animation-name: phone-behind;
+  animation-direction: reverse;
+}
+@keyframes phone-in {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes phone-behind {
+  to {
+    transform: translateX(-28%);
+    filter: brightness(0.6);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-phone-app] :is([data-slot$="popup"], [data-context-menu]) {
+    animation: none !important;
+  }
+}

@@ -1,0 +1,59 @@
+/* The start screen of Freefall. vite/freefallStart.ts puts this in index.html. */
+#boot-shell-logo {
+  position: relative;
+  flex: none;
+  width: 132px;
+  height: 132px;
+}
+/* A field of dots that thins out on every side: the glow behind the message box, standing still. */
+#boot-shell-logo::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 528px;
+  height: 372px;
+  margin: -186px 0 0 -264px;
+  background: var(--boot-accent, #5b4dff);
+  -webkit-mask: url("dots.webp") center / 100% 100% no-repeat;
+  mask: url("dots.webp") center / 100% 100% no-repeat;
+  opacity: 0.72;
+  animation: boot-dots 700ms ease-out both;
+}
+html:not(.dark) #boot-shell-logo::before {
+  opacity: 0.42;
+}
+#boot-shell-logo .slab {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  animation: boot-slab 620ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+/* The lowest lands first, and the others on top of it. */
+#boot-shell-logo .slab-middle {
+  animation-delay: 80ms;
+}
+#boot-shell-logo .slab-top {
+  animation-delay: 160ms;
+}
+html:not(.dark) #boot-shell-logo .slab {
+  filter: drop-shadow(0 0 0.75px rgb(40 20 110 / 75%)) drop-shadow(0 6px 10px rgb(40 20 110 / 26%));
+}
+@keyframes boot-slab {
+  from {
+    opacity: 0;
+    transform: translate(9px, -34px);
+  }
+}
+@keyframes boot-dots {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #boot-shell-logo::before,
+  #boot-shell-logo .slab {
+    animation: none;
+  }
+}

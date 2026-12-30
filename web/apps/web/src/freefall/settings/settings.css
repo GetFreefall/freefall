@@ -1,0 +1,206 @@
+/* Freefall's settings: one calm column of cards, on the same parts T3 Code's settings use. */
+[data-freefall-settings] {
+  --card-fill: color-mix(in srgb, var(--foreground) 3.5%, transparent);
+  --card-line: color-mix(in srgb, var(--foreground) 8%, transparent);
+  --settings-column: 46rem;
+}
+[data-freefall-settings]:has([data-settings-page-scroll] > .max-w-5xl) {
+  --settings-column: 60rem;
+}
+[data-freefall-settings]:has([data-settings-page-scroll] > .max-w-6xl) {
+  --settings-column: 72rem;
+}
+/* Twice the same name, to win from the width T3 Code gives a page beside the list. */
+[data-freefall-settings][data-freefall-settings][data-freefall-settings]
+  :is([data-settings-page-scroll], [data-freefall-settings-header])
+  > div {
+  max-width: var(--settings-column);
+}
+[data-freefall-settings] [data-settings-page-scroll] > div {
+  gap: 28px;
+  padding-block: 20px 64px;
+}
+
+/* The buttons that belong to the chats' sidebar would float over the menu. */
+body:has([data-freefall-settings="cover"]) [data-sidebar-control] {
+  display: none;
+}
+
+/* The menu */
+[data-freefall-settings-leave] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  margin: 0 12px 8px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  outline: none;
+}
+[data-freefall-settings-leave]:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+  color: var(--foreground);
+}
+[data-freefall-settings-leave]:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+[data-freefall-settings-leave] svg {
+  width: 16px;
+  height: 16px;
+}
+[data-freefall-settings="cover"] [data-settings-categories] .scrollbar-gutter-both {
+  scrollbar-gutter: auto;
+}
+[data-freefall-settings="cover"] [data-settings-categories] .scrollbar-gutter-both > div {
+  padding-inline: 12px;
+}
+[data-freefall-settings] nav [data-settings-list-link] {
+  min-height: 34px;
+  cursor: pointer;
+}
+[data-freefall-settings] [data-settings-list-group] + [data-settings-list-group] {
+  margin-top: 18px;
+}
+[data-freefall-settings=""] nav [data-settings-list-link] {
+  min-height: 48px;
+}
+
+/* The tabs of a place */
+[data-freefall-settings-tabs] {
+  display: flex;
+  gap: 20px;
+  margin-top: 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--card-line);
+}
+[data-freefall-settings-tabs] > button {
+  flex: none;
+  padding: 8px 0 9px;
+  font-size: 13px;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  outline: none;
+  box-shadow: inset 0 0 0 transparent;
+}
+[data-freefall-settings-tabs] > button:hover {
+  color: var(--foreground);
+}
+[data-freefall-settings-tabs] > button:focus-visible {
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+[data-freefall-settings-tabs] > button[aria-current="page"] {
+  color: var(--foreground);
+  font-weight: 500;
+  box-shadow: inset 0 -2px 0 var(--foreground);
+}
+
+/* Sections: a plain title, and the rows together on one card */
+[data-freefall-settings] [data-settings-page-scroll] section > [data-settings-scroll-target] {
+  padding-inline: 2px;
+  padding-bottom: 6px;
+}
+[data-freefall-settings]
+  [data-settings-page-scroll]
+  section
+  > [data-settings-scroll-target]
+  h2.text-xs,
+[data-freefall-settings]
+  [data-settings-page-scroll]
+  :has(> [data-settings-section-rule])
+  > h3.text-xs {
+  font-size: 14px;
+  color: var(--foreground);
+}
+[data-freefall-settings] [data-settings-page-scroll] [data-settings-section-rule] {
+  background: transparent;
+}
+[data-freefall-settings]
+  [data-settings-page-scroll]
+  [data-slot="settings-group"][data-variant="grouped"] {
+  border-radius: 14px;
+  background: var(--card-fill);
+  box-shadow: inset 0 0 0 1px var(--card-line);
+}
+[data-freefall-settings]
+  [data-settings-page-scroll]
+  [data-variant="grouped"]
+  [data-slot="settings-group"] {
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-freefall-settings] [data-slot="settings-row"] {
+  padding-block: 14px;
+}
+/* A switch needs no room of a menu's size, so the words beside it get it. */
+[data-freefall-settings]
+  [data-slot="settings-row"]
+  > div:first-child
+  > div:last-child:has(> [role="switch"]) {
+  min-width: 0;
+}
+
+/* So it also stays beside them where a menu would go below. */
+[data-freefall-settings]
+  [data-slot="settings-row"]
+  > div:first-child:has(> div:last-child > [role="switch"]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+
+/* What is below a row opens and closes with its title; the whole text is the button. */
+[data-freefall-settings] [data-slot="settings-row"] > div:first-child > div:first-child {
+  position: relative;
+}
+[data-settings-fold] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: start;
+  cursor: pointer;
+  outline: none;
+}
+[data-settings-fold]::after {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+  border-radius: 8px;
+}
+[data-settings-fold]:focus-visible::after {
+  box-shadow: 0 0 0 1px var(--ring);
+}
+[data-settings-fold] > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted-foreground);
+  transition: rotate 150ms ease-out;
+}
+[data-settings-fold][aria-expanded="true"] > svg {
+  /* Not "transform": the drawing has one of its own. */
+  rotate: 90deg;
+}
+[data-settings-fold]:hover > svg {
+  color: var(--foreground);
+}
+h3:has(> [data-settings-fold]) ~ span {
+  position: relative;
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-settings-fold] > svg {
+    transition: none;
+  }
+}
+[data-freefall-settings]
+  [data-settings-page-scroll]
+  div:has(> h3.text-xs):has(> [data-settings-section-rule]) {
+  padding-inline: 2px;
+}

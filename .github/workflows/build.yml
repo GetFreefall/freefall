@@ -1,0 +1,320 @@
+# Makes the files people install.
+#   By hand:  Actions > Build > Run workflow, and choose for which computers. The files are at the bottom of the run, for 2 days (a private repository has little free storage).
+#   Release:  the same, and fill in a version such as v1.0.0 (or push a tag like that). The files land in a draft under
+#             Releases; you press Publish.
+# What everybody shares is made one time on Linux, because GitHub counts a minute on a Mac as ten in a private repository.
+name: Build
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Version for a release, such as v1.0.0. Leave empty to only try it
+        type: string
+        default: ""
+      news:
+        description: What is new, with a ; between. Freefall shows it with the update
+        type: string
+        default: ""
+      mac:
+        description: Mac, Apple chip and Intel (.dmg)
+        type: boolean
+        default: true
+      windows:
+        description: Windows, normal and ARM (.exe)
+        type: boolean
+        default: true
+      linux:
+        description: Linux, normal and ARM (.deb and .AppImage)
+        type: boolean
+        default: true
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+env:
+  NODE_OPTIONS: --max-old-space-size=6144
+jobs:
+  shared:
+    name: What everybody shares
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    outputs:
+      targets: ${{ steps.targets.outputs.list }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: For which computers
+        id: targets
+        env:
+          MAC: ${{ github.event_name == 'push' || inputs.mac }}
+          WINDOWS: ${{ github.event_name == 'push' || inputs.windows }}
+          LINUX: ${{ github.event_name == 'push' || inputs.linux }}
+        run: |
+          list=$(jq -nc --argjson mac "$MAC" --argjson windows "$WINDOWS" --argjson linux "$LINUX" '[
+            (select($mac) | {platform: "mac", target: "dmg"}
+              | (. + {name: "Mac (Apple chip)", runner: "macos-26", arch: "arm64", rust: "aarch64-apple-darwin"}),
+                (. + {name: "Mac (Intel)", runner: "macos-26-intel", arch: "x64", rust: "x86_64-apple-darwin"})),
+            (select($windows) | {platform: "win", target: "nsis", runner: "ubuntu-24.04"}
+              | (. + {name: "Windows", arch: "x64", rust: "x86_64-pc-windows-msvc"}),
+                (. + {name: "Windows (ARM)", arch: "arm64", rust: "aarch64-pc-windows-msvc"})),
+            (select($linux) | {platform: "linux", target: "AppImage"}
+              | (. + {name: "Linux", runner: "ubuntu-24.04", arch: "x64", rust: "x86_64-unknown-linux-gnu"}),
+                (. + {name: "Linux (ARM)", runner: "ubuntu-24.04-arm", arch: "arm64", rust: "aarch64-unknown-linux-gnu"}))
+          ]')
+          [ "$list" != "[]" ] || { echo "::error::Choose at least one computer."; exit 1; }
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+      # An installed Freefall only takes a release with a higher number than its own.
+      - name: Which version
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE: ${{ github.event_name == 'push' && github.ref_name || inputs.release }}
+        run: |
+          version="${RELEASE#v}"
+          if [ -n "$RELEASE" ]; then
+            [[ "$RELEASE" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::A version looks like v1.0.0."; exit 1; }
+            last=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null) || last=v0.0.0
+            [ "$RELEASE" != "$last" ] && [ "$(printf '%s\n%s\n' "$last" "$RELEASE" | sort -V | tail -1)" = "$RELEASE" ] || { echo "::error::The last release is $last. Choose a higher version."; exit 1; }
+          else
+            version=$(cat app/FREEFALL_VERSION)
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app/package.json
+          cache: pnpm
+          cache-dependency-path: |
+            app/pnpm-lock.yaml
+            web/pnpm-lock.yaml
+      - name: Install packages
+        run: |
+          (cd web && pnpm install --frozen-lockfile)
+          (cd app && pnpm install --frozen-lockfile)
+      - name: What you see
+        run: PATH="$PWD/../../node_modules/.bin:$PATH" VITE_FREEFALL=1 vp build --outDir dist-freefall --emptyOutDir
+        working-directory: web/apps/web
+      - name: Window and server
+        run: PATH="$PWD/node_modules/.bin:$PATH" vp run build:desktop:bundle
+        working-directory: app
+      - name: Put them together
+        run: |
+          mkdir -p app/apps/server/dist/client
+          rsync -a --delete web/apps/web/dist-freefall/ app/apps/server/dist/client/
+          tar -czf shared.tar.gz -C app/apps server/dist desktop/dist-electron
+      - uses: actions/upload-artifact@v7
+        with:
+          name: shared
+          path: shared.tar.gz
+          retention-days: 1
+          compression-level: 0
+  build:
+    name: ${{ matrix.name }}
+    needs: shared
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.shared.outputs.targets) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: app
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: app/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app/package.json
+          cache: pnpm
+          cache-dependency-path: app/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: echo "$PWD/node_modules/.bin" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v8
+        with:
+          name: shared
+      - run: tar -xzf ../shared.tar.gz -C apps
+      - name: Rust
+        run: rustup toolchain install stable --profile minimal --target "${{ matrix.rust }}" && rustup default stable
+      - name: Tools for Linux
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config libgtk-3-0t64 libnss3 libasound2t64 libgbm1 imagemagick xvfb
+      - name: Tools for Windows
+        if: matrix.platform == 'win'
+        uses: taiki-e/install-action@72c3ce8c13229c05980c8b8d810f42bc12148908 # v2.91.12
+        with:
+          tool: cargo-xwin@0.23.1
+      - uses: actions/cache@v6
+        id: monitor
+        with:
+          path: app/native/resource-monitor/target/${{ matrix.rust }}/release/t3-resource-monitor${{ matrix.platform == 'win' && '.exe' || '' }}
+          key: monitor-${{ matrix.rust }}-${{ hashFiles('app/native/resource-monitor/Cargo.lock', 'app/native/resource-monitor/src/**') }}
+      - name: The program that measures memory
+        if: steps.monitor.outputs.cache-hit != 'true'
+        run: cargo ${{ matrix.platform == 'win' && 'xwin build' || 'build' }} --locked --release --manifest-path native/resource-monitor/Cargo.toml --target "${{ matrix.rust }}"
+      - name: Pack
+        env:
+          T3CODE_DESKTOP_REUSE_RESOURCE_MONITOR: "true"
+          # Where the app looks for newer versions of itself.
+          T3CODE_DESKTOP_UPDATE_REPOSITORY: ${{ github.repository }}
+        run: node scripts/build-desktop-artifact.ts --platform "${{ matrix.platform }}" --target "${{ matrix.target }}" --arch "${{ matrix.arch }}" --skip-build --build-version "${{ needs.shared.outputs.version }}" --output-dir out
+      - name: Look at the result
+        run: ls -la out
+      - name: Does it run? (Mac)
+        if: matrix.platform == 'mac'
+        run: |
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/dmg" out/*.dmg
+          cp -R "$RUNNER_TEMP/dmg/Freefall.app" "$RUNNER_TEMP/Freefall.app"
+          hdiutil detach "$RUNNER_TEMP/dmg" -force
+          codesign --verify --deep "$RUNNER_TEMP/Freefall.app"
+          node scripts/try-app.mjs "$RUNNER_TEMP/Freefall.app/Contents/MacOS/Freefall"
+      - name: Does it update itself? (Mac)
+        if: matrix.platform == 'mac'
+        run: node scripts/try-update.mjs "$RUNNER_TEMP/Freefall.app/Contents/MacOS/Freefall" out
+      - name: Does it run? (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          file="$(ls "$PWD"/out/*.AppImage)"; chmod +x "$file"
+          (cd "$RUNNER_TEMP" && "$file" --appimage-extract >/dev/null)
+          xvfb-run -a node scripts/try-app.mjs "$RUNNER_TEMP/squashfs-root/AppRun"
+      - name: Does it update itself? (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          mkdir "$RUNNER_TEMP/installed" && cp out/*.AppImage "$RUNNER_TEMP/installed/Freefall.AppImage"
+          chmod +x "$RUNNER_TEMP/installed/Freefall.AppImage"
+          xvfb-run -a node scripts/try-update.mjs "$RUNNER_TEMP/installed/Freefall.AppImage" out
+      - name: Does the .deb install and run?
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get install -y "$(ls "$PWD"/out/*.deb)"
+          xvfb-run -a node scripts/try-app.mjs "$(readlink -f "$(command -v freefall)")"
+      # The zip is what an installed Freefall on a Mac downloads. Big, so only for a release.
+      - if: ${{ matrix.platform == 'mac' && github.event_name != 'push' && inputs.release == '' }}
+        run: rm out/*.zip
+      # Both kinds of processor call it the same; the release puts them together.
+      - name: Names for this processor
+        if: matrix.platform != 'linux'
+        run: for file in out/latest*.yml; do mv "$file" "${file%.yml}.${{ matrix.arch }}.yml"; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Freefall for ${{ matrix.name }}
+          path: |
+            app/out/*.dmg
+            app/out/*.zip
+            app/out/*.exe
+            app/out/*.AppImage
+            app/out/*.deb
+            app/out/*.blockmap
+            app/out/latest*.yml
+          if-no-files-found: error
+          retention-days: 2
+          compression-level: 0
+  # The Windows files are packed on Linux, so they are tried on a real Windows.
+  windows:
+    name: Does it run on ${{ matrix.name }}?
+    needs: [shared, build]
+    if: ${{ !cancelled() && contains(needs.shared.outputs.targets, '"win"') && needs.build.result == 'success' }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Windows, runner: windows-2025 }
+          - { name: Windows (ARM), runner: windows-11-arm }
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: |
+            app/scripts
+            app/apps/desktop/resources
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app/package.json
+      - uses: actions/download-artifact@v8
+        with:
+          name: Freefall for ${{ matrix.name }}
+      - name: Install it and start it
+        shell: pwsh
+        run: |
+          $setup = (Get-ChildItem *.exe)[0].FullName
+          $to = Join-Path $env:RUNNER_TEMP "Freefall"
+          Start-Process $setup -ArgumentList "/S", "/D=$to" -Wait
+          node app/scripts/try-app.mjs (Join-Path $to "Freefall.exe")
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          node app/scripts/try-update.mjs (Join-Path $to "Freefall.exe") .
+  release:
+    name: Draft of the release
+    needs: [build, windows]
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains('success skipped', needs.windows.result) && (github.event_name == 'push' || inputs.release != '') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: app/scripts
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: app/package.json
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: Freefall for *
+          merge-multiple: true
+          path: release
+      - name: Every processor finds its own file
+        run: node app/scripts/release-files.mjs release
+      - name: The draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.release || github.ref_name }}
+          NEWS: ${{ inputs.news }}
+        working-directory: release
+        run: |
+          tr ';' '\n' <<< "$NEWS" | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//; /^$/d; s/^/- /' > notes.md
+          cat >> notes.md <<'NOTES'
+
+          ## Which file?
+
+          | Your computer | File ends in |
+          | --- | --- |
+          | Mac with an Apple chip | `arm64.dmg` |
+          | Mac with an Intel chip | `x64.dmg` |
+          | Windows | `x64.exe` |
+          | Windows on ARM (Snapdragon) | `arm64.exe` |
+          | Ubuntu, Debian, Linux Mint, Pop!_OS | `amd64.deb` |
+          | The same on ARM | `arm64.deb` |
+          | Every other Linux | `x86_64.AppImage` |
+          | The same on ARM | `arm64.AppImage` |
+
+          Step by step for each: [How to install it](https://github.com/getfreefall/freefall#install)
+
+          Freefall is not signed with a paid certificate, so your computer warns you the first time.
+          Already have Freefall? It finds this version by itself: press the update button at the bottom left.
+
+          On a Mac: open it once, then System Settings > Privacy & Security > Open Anyway. On Windows: More info > Run anyway.
+
+          Unofficial. Based on the source code of T3 Code, not made by or connected to T3 Tools, Inc.
+          NOTES
+          shopt -s nullglob
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "Freefall $TAG" --notes-file notes.md *.dmg *.zip *.exe *.AppImage *.deb *.blockmap latest*.yml
+      # They are in the release now, and a private repository has little room.
+      - name: Clean up
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].id' |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done

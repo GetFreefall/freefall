@@ -1,0 +1,41 @@
+/* What makes Midnight more than other colors: dots of light that rise from below, a violet edge on
+   what is chosen, and a message box that catches the light. Nothing moves, so it costs nothing. */
+/* The glow behind the message box, unless the owner picked a color for it. */
+html[data-theme-id="freefall-midnight"] {
+  --glow-color: #6a35f2;
+}
+
+/* The sidebar: one picture, three times as big as it was drawn, side by side. */
+html.dark[data-theme-id="freefall-midnight"] [data-app-sidebar] [data-slot="sidebar-inner"] {
+  background-image: url("./midnight.png");
+  background-position: left bottom;
+  background-repeat: repeat-x;
+  background-size: 384px 360px;
+  image-rendering: pixelated;
+}
+/* What stands on the brightest dots. */
+html.dark[data-theme-id="freefall-midnight"] [data-app-sidebar] {
+  [data-slot="sidebar-footer"] [data-slot="sidebar-menu-button"] svg {
+    color: #ddd3ff;
+  }
+  [data-sidebar-row="shelf:settled"],
+  [data-sidebar-row="shelf:settled"] * {
+    color: #c3b8e6;
+  }
+}
+
+/* The message box: a thin violet edge, brightest at the top, where the light touches it. */
+html.dark[data-theme-id="freefall-midnight"] [data-chat-composer-main-surface="true"] {
+  border-radius: 1rem;
+  box-shadow:
+    inset 0 1px 0 rgb(190 160 255 / 26%),
+    0 0 0 1px rgb(122 72 255 / 34%),
+    0 14px 44px -18px rgb(122 72 255 / 60%);
+  transition: box-shadow 200ms ease;
+}
+html.dark[data-theme-id="freefall-midnight"] [data-chat-composer-main-surface="true"]:focus-within {
+  box-shadow:
+    inset 0 1px 0 rgb(200 175 255 / 38%),
+    0 0 0 1px rgb(150 104 255 / 62%),
+    0 14px 52px -16px rgb(122 72 255 / 80%);
+}
