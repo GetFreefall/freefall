@@ -1,8 +1,17 @@
 import { useRef, useState } from "react";
 import { observeResize } from "../../lib/observeResize";
 
-function measureComposerMultilinePrompt(body: HTMLElement): boolean | null {
-  const editor = body.querySelector<HTMLElement>('[data-testid="composer-editor"]');
+const EDITOR = '[data-testid="composer-editor"]';
+const LEADING = "[data-chat-composer-footer] > :not([data-chat-composer-actions])";
+/** `--composer-inline-gutter` of a theme counts one button of this width before the text. */
+const LEADING_BUTTON = 32;
+
+/** `missing`: how much less room one line turned out to have. `spare`: what the text leaves of it. */
+function measureComposerMultilinePrompt(
+  body: HTMLElement,
+  missing: number,
+): { readonly multiline: boolean; readonly spare: number } | null {
+  const editor = body.querySelector<HTMLElement>(EDITOR);
   if (!editor || editor.clientWidth === 0) return null;
 
   const bodyStyle = getComputedStyle(body);
@@ -20,14 +29,18 @@ function measureComposerMultilinePrompt(body: HTMLElement): boolean | null {
     range.selectNodeContents(paragraph);
     const bounds = range.getBoundingClientRect();
     const actions = body.parentElement?.querySelector<HTMLElement>("[data-chat-composer-actions]");
-    const compactWidth = body.clientWidth - inlineGutter - (actions?.offsetWidth ?? 0);
-    return bounds.height > lineHeight + 1 || bounds.width > compactWidth;
+    const leading = body.parentElement?.querySelector<HTMLElement>(LEADING)?.offsetWidth ?? 0;
+    const compactWidth =
+      body.clientWidth - inlineGutter - (leading - LEADING_BUTTON) - (actions?.offsetWidth ?? 0);
+    const spare = compactWidth - bounds.width;
+    return { multiline: bounds.height > lineHeight + 1 || spare < missing, spare };
   }
   range.selectNodeContents(editor);
   const bounds = range.getBoundingClientRect();
 
   // Measure against expanded width to prevent inline actions oscillating collapse.
-  return bounds.height > lineHeight + 1 || bounds.width > expandedWidth + 1;
+  const spare = expandedWidth + 1 - bounds.width;
+  return { multiline: bounds.height > lineHeight + 1 || spare < 0, spare };
 }
 
 /** Whether the prompt wraps, and the ref callback that measures it on the composer body. */
@@ -37,6 +50,8 @@ export function useComposerMultilinePrompt(): readonly [
 ] {
   const [isMultiline, setIsMultiline] = useState(false);
   const measuredMultiline = useRef(false);
+  const missing = useRef(0);
+  const wentBack = useRef<{ readonly at: string; readonly spare: number } | null>(null);
   const observeBody = (body: HTMLElement | null) => {
     if (!body) return;
     // Measuring reads layout, so one measurement per frame runs after all of the frame's DOM
@@ -46,18 +61,28 @@ export function useComposerMultilinePrompt(): readonly [
       if (frame !== null) return;
       frame = requestAnimationFrame(() => {
         frame = null;
-        const next = measureComposerMultilinePrompt(body);
-        if (next === null || next === measuredMultiline.current) return;
+        const measured = measureComposerMultilinePrompt(body, missing.current);
+        if (measured === null || measured.multiline === measuredMultiline.current) return;
+        const next = measured.multiline;
+        // Whether one line fits is worked out in the other shape. If the same text then wraps after
+        // all, that sum was wrong, and without learning from it the two would take turns forever.
+        const at = `${body.parentElement?.clientWidth} ${body.querySelector(EDITOR)?.textContent ?? ""}`;
+        if (!next) wentBack.current = { at, spare: measured.spare };
+        else if (wentBack.current?.at === at) {
+          missing.current = Math.max(missing.current, wentBack.current.spare + LEADING_BUTTON);
+        }
         measuredMultiline.current = next;
         setIsMultiline(next);
       });
     };
     measure();
-    const editor = body.querySelector<HTMLElement>('[data-testid="composer-editor"]');
+    const editor = body.querySelector<HTMLElement>(EDITOR);
     const actions = body.parentElement?.querySelector<HTMLElement>("[data-chat-composer-actions]");
     const observed = [body];
     if (editor) observed.push(editor);
     if (actions) observed.push(actions);
+    const leading = body.parentElement?.querySelector<HTMLElement>(LEADING);
+    if (leading) observed.push(leading);
     const stopObserving = observeResize(observed, measure);
     const mutationObserver = new MutationObserver(measure);
     mutationObserver.observe(body, { childList: true, characterData: true, subtree: true });
