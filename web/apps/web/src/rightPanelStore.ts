@@ -61,7 +61,7 @@ export type RightPanelSurface =
       splitDirection?: "horizontal" | "vertical";
     }
   | { id: "diff"; kind: "diff" }
-  /** "games", or a tab of a plugin as "<plugin>/<id>". The title is what it was called when opened. */
+  /** A tab of a plugin as "<plugin>/<id>". The title is what it was called when opened. */
   | { id: `plugin:${string}`; kind: "plugin"; panel: string; title: string }
   | {
       id: "files";

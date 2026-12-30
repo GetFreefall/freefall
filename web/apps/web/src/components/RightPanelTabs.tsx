@@ -187,7 +187,7 @@ export interface RightPanelTabsProps {
   onAddSubagents?: (() => void) | undefined;
   /** Absent where side chats are not offered. */
   onAddSideChat?: (() => void) | undefined;
-  /** Only beside a chat: Games and the tabs of plugins. */
+  /** Only beside a chat: the tabs of plugins. */
   onAddPlugin?: ((panel: string, title: string) => void) | undefined;
   browserAvailable: boolean;
   terminalAvailable: boolean;

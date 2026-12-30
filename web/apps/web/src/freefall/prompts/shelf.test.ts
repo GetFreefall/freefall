@@ -3,11 +3,11 @@ import { assert, it } from "vite-plus/test";
 import { blanksOf, fillIn, readPrompts, titleFor } from "./shelf";
 
 it("finds blanks, and leaves code alone", () => {
-  const text = "Test {game} on {My phone}, then {game} again: `${home}` { a: 1 } {} {1}";
-  assert.deepEqual(blanksOf(text), ["game", "My phone"]);
+  const text = "Test {name} on {My phone}, then {name} again: `${home}` { a: 1 } {} {1}";
+  assert.deepEqual(blanksOf(text), ["name", "My phone"]);
   assert.equal(
-    fillIn(text, { game: "$& Zeus ", "My phone": " " }),
-    "Test $& Zeus on {My phone}, then $& Zeus again: `${home}` { a: 1 } {} {1}",
+    fillIn(text, { name: "$& Ada ", "My phone": " " }),
+    "Test $& Ada on {My phone}, then $& Ada again: `${home}` { a: 1 } {} {1}",
   );
 });
 

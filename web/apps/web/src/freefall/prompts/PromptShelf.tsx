@@ -291,7 +291,7 @@ function Edit({
         onChange={(event) => setText(event.currentTarget.value)}
       />
       <p className="text-xs text-muted-foreground">
-        A word between braces is a blank, for example {"{game}"}. The shelf asks for it when you use
+        A word between braces is a blank, for example {"{name}"}. The shelf asks for it when you use
         the prompt.
       </p>
       <div className="flex gap-1.5">

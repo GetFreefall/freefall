@@ -1143,13 +1143,6 @@ export const TextSearchIcon = /* @__PURE__ */ draw(
   </>,
 );
 export const TextWrapIcon = /* @__PURE__ */ pierre("text-wrap", IconWordWrap);
-export const Gamepad2Icon = /* @__PURE__ */ draw(
-  "gamepad",
-  <>
-    <path d="M5 4.25h6a3.25 3.25 0 0 1 3.2 2.68l.72 3.9a1.9 1.9 0 0 1-3.32 1.57l-1.35-1.65h-4.5L4.4 12.4a1.9 1.9 0 0 1-3.32-1.57l.72-3.9A3.25 3.25 0 0 1 5 4.25Z" />
-    <path d="M5.5 6.25v2.5M4.25 7.5h2.5M10.5 6.6v.01M12 8.4v.01" />
-  </>,
-);
 export const TicketIcon = /* @__PURE__ */ draw(
   "ticket",
   <>

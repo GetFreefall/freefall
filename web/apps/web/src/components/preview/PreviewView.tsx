@@ -655,7 +655,7 @@ export function PreviewView({
       ? await new Promise<Blob | null>((done) => canvas.toBlob(done, "image/png"))
       : null;
     if (picture === null) return gt`An error occurred.`;
-    const file = new File([picture], "game.png", { type: picture.type });
+    const file = new File([picture], "page.png", { type: picture.type });
     const staged = await composerRef?.current?.attachFilesToThread(threadRef, [file]);
     return staged ? null : gt`The chat isn't ready to accept input right now.`;
   };
@@ -666,8 +666,8 @@ export function PreviewView({
     }
   };
 
-  /** The game controls' report: a picture of the page, then the words, for the owner to finish. */
-  const reportGame = async (text: string) => {
+  /** What a bar below the address sends: a picture of the page, then the words, for the owner to finish. */
+  const reportPage = async (text: string) => {
     const failure = await attachPageToChat().catch(
       (error: unknown) => thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
     );
@@ -1128,7 +1128,7 @@ export function PreviewView({
           url={url}
           tabId={runtimeTabId}
           visible={visible}
-          onReport={reportGame}
+          onReport={reportPage}
           onText={putInChat}
           onOpen={async (next: string) => void (await navigateToResolvedUrl(next))}
           film={previewBridge && tabId && !isServerTab ? { threadRef, serverTabId: tabId } : null}
