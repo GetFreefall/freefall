@@ -1,12 +1,10 @@
 # Makes the files people install.
 #   By hand:  Actions > Build > Run workflow, and choose for which computers. The files are at the bottom of the run, for 2 days (a private repository has little free storage).
-#   Release:  the same, and fill in a version such as v1.0.0 (or push a tag like that). The files land in a draft under
+#   Release:  the same, and fill in a version such as v1.0.0. The files land in a draft under
 #             Releases; you press Publish.
 # What everybody shares is made one time on Linux, because GitHub counts a minute on a Mac as ten in a private repository.
 name: Build
 on:
-  push:
-    tags: ["v*"]
   workflow_dispatch:
     inputs:
       release:
@@ -48,9 +46,9 @@ jobs:
       - name: For which computers
         id: targets
         env:
-          MAC: ${{ github.event_name == 'push' || inputs.mac }}
-          WINDOWS: ${{ github.event_name == 'push' || inputs.windows }}
-          LINUX: ${{ github.event_name == 'push' || inputs.linux }}
+          MAC: ${{ inputs.mac }}
+          WINDOWS: ${{ inputs.windows }}
+          LINUX: ${{ inputs.linux }}
         run: |
           list=$(jq -nc --argjson mac "$MAC" --argjson windows "$WINDOWS" --argjson linux "$LINUX" '[
             (select($mac) | {platform: "mac", target: "dmg"}
@@ -71,7 +69,7 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
-          RELEASE: ${{ github.event_name == 'push' && github.ref_name || inputs.release }}
+          RELEASE: ${{ inputs.release }}
         run: |
           version="${RELEASE#v}"
           if [ -n "$RELEASE" ]; then
@@ -200,7 +198,7 @@ jobs:
           sudo apt-get install -y "$(ls "$PWD"/out/*.deb)"
           xvfb-run -a node scripts/try-app.mjs "$(readlink -f "$(command -v freefall)")"
       # The zip is what an installed Freefall on a Mac downloads. Big, so only for a release.
-      - if: ${{ matrix.platform == 'mac' && github.event_name != 'push' && inputs.release == '' }}
+      - if: ${{ matrix.platform == 'mac' && inputs.release == '' }}
         run: rm out/*.zip
       # Both kinds of processor call it the same; the release puts them together.
       - name: Names for this processor
@@ -257,7 +255,7 @@ jobs:
   release:
     name: Draft of the release
     needs: [build, windows]
-    if: ${{ !cancelled() && needs.build.result == 'success' && contains('success skipped', needs.windows.result) && (github.event_name == 'push' || inputs.release != '') }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && contains('success skipped', needs.windows.result) && inputs.release != '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -280,7 +278,7 @@ jobs:
       - name: The draft
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.release || github.ref_name }}
+          TAG: ${{ inputs.release }}
           NEWS: ${{ inputs.news }}
         working-directory: release
         run: |
