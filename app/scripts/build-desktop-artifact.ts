@@ -1005,7 +1005,19 @@ interface StagePackageJson {
 
 export const STAGE_INSTALL_ARGS = ["install", "--prod"] as const;
 export const DESKTOP_ELECTRON_LANGUAGES = ["en-US"] as const;
+/**
+ * Freefall: files that nothing in the app loads. The server takes the Cursor SDK with require(), which gives
+ * dist/cjs; patches/ is only for the install before the packing; zod/src is the source of what is next to it.
+ */
+const UNUSED_PACKAGE_FOLDERS = [
+  "**/node_modules/@cursor/sdk/dist/esm",
+  "**/node_modules/@cursor/sdk/dist/bundled",
+  "**/node_modules/zod/src",
+] as const;
 export const DESKTOP_FILE_EXCLUSIONS = [
+  "!patches",
+  "!patches/**/*",
+  ...UNUSED_PACKAGE_FOLDERS.map((folder) => `!${folder}/**/*` as const),
   // Cursor walks from argv[1] to platform assets; helpers and native addons need real paths outside ASAR.
   "!**/node_modules/@cursor/sdk-*/**/*",
   "!apps/desktop/prod-resources/cursor-sdk",
@@ -1066,6 +1078,7 @@ export const WINDOWS_SERVER_ASAR_UNPACK_GLOBS = [
 ] as const;
 // Keep sidecar exclusions aligned with the app; .bin symlinks are unused and unsupported by ASAR extraction.
 export const WINDOWS_SERVER_ASAR_IGNORE_GLOBS = [
+  ...UNUSED_PACKAGE_FOLDERS.flatMap((folder) => [folder, `${folder}/**`] as const),
   "**/node_modules/@cursor/sdk-*",
   "**/node_modules/@cursor/sdk-*/**",
   "**/node_modules/@anthropic-ai/claude-agent-sdk-*",

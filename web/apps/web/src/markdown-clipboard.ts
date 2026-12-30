@@ -52,7 +52,7 @@ function wrapInlineMarker(content: string, marker: string): string {
 function isBlockCodeElement(element: Element, content: string): boolean {
   if (content.includes("\n")) return true;
   for (const child of element.childNodes) {
-    if (child.nodeType === Node.ELEMENT_NODE && (child as Element).classList.contains("line")) {
+    if (child.nodeType === Node.ELEMENT_NODE && (child as Element).matches(".line, .line-group")) {
       return true;
     }
   }

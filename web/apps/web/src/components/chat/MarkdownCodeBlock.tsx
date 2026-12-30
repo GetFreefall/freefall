@@ -5,6 +5,8 @@ import React, { use, useEffect, useState, type ReactNode } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { useClientSettings } from "../../hooks/useSettings";
+import { groupLongCode } from "../../freefall/longCode";
+import { IS_FREEFALL } from "../../freefall/mode";
 import type { DiffThemeName } from "../../lib/diffRendering";
 import {
   createIncrementalHighlightedDocument,
@@ -336,13 +338,17 @@ function UncachedShikiCodeBlock({
     : null;
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- disposes the incremental Shiki highlighter when it is replaced or the block unmounts
   useEffect(() => () => incrementalHighlight?.dispose(), [incrementalHighlight]);
+  const codeToHtml = (lang: string) => {
+    const html = highlighter.codeToHtml(code, { lang, theme: themeName });
+    return IS_FREEFALL ? groupLongCode(html) : html;
+  };
   const highlighted = (() => {
     const result = (() => {
       try {
         if (incrementalHighlight) return incrementalHighlight(code);
         return preserveLines
           ? highlightCodeToHast(highlighter, code, language, themeName)
-          : highlighter.codeToHtml(code, { lang: language, theme: themeName });
+          : codeToHtml(language);
       } catch (error) {
         console.warn(
           `Code highlighting failed for language "${language}", falling back to plain text.`,
@@ -350,12 +356,17 @@ function UncachedShikiCodeBlock({
         );
         return preserveLines
           ? highlightCodeToHast(highlighter, code, "text", themeName)
-          : highlighter.codeToHtml(code, { lang: "text", theme: themeName });
+          : codeToHtml("text");
       }
     })();
     // A finished block is cached for the next mount; a streaming one is still changing.
     if (!isStreaming) {
-      const highlightedHtml = typeof result === "string" ? result : toHtml(result);
+      const highlightedHtml =
+        typeof result === "string"
+          ? result
+          : IS_FREEFALL
+            ? groupLongCode(toHtml(result))
+            : toHtml(result);
       highlightedCodeCache.set(
         cacheKey,
         highlightedHtml,

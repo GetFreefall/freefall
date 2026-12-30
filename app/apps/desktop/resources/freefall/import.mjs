@@ -66,7 +66,7 @@ const migrationOf = (db, schema = "main") =>
 function chatsOf(db) {
   return db
     .prepare(
-      `WITH threads AS (
+      `WITH threads AS MATERIALIZED (
          SELECT thread_id, project_id, title, archived_at,
            COALESCE(json_extract(payload_json, '$.lineage.rootThreadId'), thread_id) AS root
          FROM orchestration_v2_projection_threads
@@ -142,10 +142,11 @@ function cloneInto(source, target) {
   });
 }
 
-function remember(to, chats, db) {
+/** `own` is what Freefall has now, as chatsOf() gives it. */
+function remember(to, chats, own) {
   const file = NodePath.join(importFolder(to), RECORD);
   const record = readJson(file, { chats: {} });
-  const here = new Map(chatsOf(db).map((chat) => [chat.id, chat.last]));
+  const here = new Map(own.map((chat) => [chat.id, chat.last]));
   for (const chat of chats)
     record.chats[chat.id] = { theirs: chat.last, ours: here.get(chat.id) ?? null };
   writeWhole(file, JSON.stringify(record));
@@ -226,7 +227,7 @@ async function everything(from, to) {
     );
     db.exec("COMMIT");
     chats = chatsOf(db);
-    remember(to, chats, db);
+    remember(to, chats, chats);
   } finally {
     db.close();
   }
@@ -282,13 +283,13 @@ function someChats(from, to, roots) {
     );
     db.exec("BEGIN IMMEDIATE");
     db.exec("CREATE TEMP TABLE coming (id TEXT PRIMARY KEY)");
-    const add = db.prepare(
+    db.prepare(
       `INSERT OR IGNORE INTO coming
        SELECT thread_id FROM theirs.orchestration_v2_projection_threads
        WHERE deleted_at IS NULL
-         AND COALESCE(json_extract(payload_json, '$.lineage.rootThreadId'), thread_id) = ?`,
-    );
-    for (const root of roots) add.run(root);
+         AND COALESCE(json_extract(payload_json, '$.lineage.rootThreadId'), thread_id)
+           IN (SELECT value FROM json_each(?))`,
+    ).run(JSON.stringify(roots));
     ids = db
       .prepare("SELECT id FROM coming")
       .all()
@@ -401,7 +402,7 @@ function someChats(from, to, roots) {
     remember(
       to,
       chatsOf(theirs).filter((chat) => wanted.has(chat.id)),
-      db,
+      chatsOf(db),
     );
   } finally {
     theirs.close();

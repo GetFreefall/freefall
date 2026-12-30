@@ -11,10 +11,12 @@
   --details-divider: 1px solid color-mix(in srgb, var(--foreground) 7%, transparent);
 }
 
-/* Empty blocks stay mounted for reordering. Only visible groups count as neighbors. */
+/* Empty blocks stay mounted for reordering. Only visible groups count as neighbors.
+   The :where() names the same elements as * would, but spares every other element of the page (each
+   paragraph of an answer that arrives) a look at all its neighbors. */
 :is([data-details-stack], [data-workspace-tray])
   > :has([data-thread-details-block]:not(:empty))
-  ~ * {
+  ~ :where([data-details-stack] > *, [data-workspace-tray] > *) {
   border-top: var(--details-divider);
 }
 

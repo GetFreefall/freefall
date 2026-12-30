@@ -10,7 +10,7 @@ const SIZES: Readonly<Record<string, number>> = { small: 0.72, normal: 1, big: 1
 /** Dots only ever jump, so thirty times a second looks smooth; more would only cost battery. */
 const FRAME_MS = 1000 / 30;
 /** While the owner works in another app, the dots only need to be alive. */
-const BEHIND_FRAME_MS = 1000 / 10;
+const BEHIND_FRAME_MS = 1000 / 4;
 /** Looking where the message box is costs more than painting: often only while it moves. */
 const MEASURE_MS = 100;
 const SETTLE_MS = 600;
@@ -130,11 +130,19 @@ export function DitherGlow({
       glow = shapeGlow(shape, width, height);
       paint();
     };
+    let sleep = 0;
     const tick = (now: number) => {
-      frame = requestAnimationFrame(tick);
-      if (now - last < (document.hasFocus() ? FRAME_MS : BEHIND_FRAME_MS) - 2) return;
+      const front = document.hasFocus();
+      if (front) frame = requestAnimationFrame(tick);
+      else {
+        // Asleep in between: also a frame that paints nothing costs work.
+        sleep = window.setTimeout(() => {
+          frame = requestAnimationFrame(tick);
+        }, BEHIND_FRAME_MS);
+      }
+      if (front && now - last < FRAME_MS - 2) return;
       // After a pause, such as a hidden window, the waves go on from where they were.
-      const seconds = Math.min(now - last, 100) / 1000;
+      const seconds = Math.min(now - last, front ? 100 : BEHIND_FRAME_MS * 1.5) / 1000;
       last = now;
       speed += (speedRef.current - speed) * Math.min(1, seconds * 1.5);
       phase += seconds * speed;
@@ -143,6 +151,12 @@ export function DitherGlow({
         measure();
       }
       paint();
+    };
+    /** Back in front: at full speed at once, not after the sleep. */
+    const wake = () => {
+      clearTimeout(sleep);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(tick);
     };
     let stopWaiting = () => {};
     /** For dots that stand still: looks at every frame while the box slides, and then not at all. */
@@ -162,8 +176,11 @@ export function DitherGlow({
       measure();
       // The browser stops this by itself while the window is hidden.
       frame = requestAnimationFrame(tick);
+      window.addEventListener("focus", wake);
     } else settle();
     return () => {
+      window.removeEventListener("focus", wake);
+      clearTimeout(sleep);
       stopObserving();
       stopWaiting();
       cancelAnimationFrame(frame);

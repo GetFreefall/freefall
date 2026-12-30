@@ -1,0 +1,18 @@
+/* A block for each group of lines: the browser takes one very long paragraph much more than twice as much
+   time as two half ones. Not content-visibility: that guesses the height of what it skips, and the chat
+   then jumps while you scroll up.
+   Markdown fences give each line the direction of its own words, which a block in between would change. */
+.chat-markdown-codeblock:not(
+    [data-language="md" i],
+    [data-language="markdown" i],
+    [data-language="mdx" i]
+  )
+  .line-group {
+  display: block;
+}
+
+/* Without wrapping, a pre leaves its own padding out after a block that is too wide. */
+.chat-markdown-codeblock[data-wrap="false"] .line-group {
+  width: max-content;
+  padding-inline-end: 0.9rem;
+}
