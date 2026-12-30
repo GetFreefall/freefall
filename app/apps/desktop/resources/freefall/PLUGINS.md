@@ -113,6 +113,11 @@ export default function (app) {
 `render(element, info)` gets an empty element to fill, and may return a function that cleans up. It may be async.
 `info.thread` is the id of the open thread (`null` on a page). In a chat block `info.text` is what stands in the block.
 
+- A chat block is drawn again with every bit of text while the agent still writes: half a line may not break it.
+- `app.chat.write` and `app.openPanel` throw when no chat is open. Catch that and tell the owner.
+- Nobody hears it when another window or the phone changes `app.storage`. Read before you write, or save something that is true everywhere, such as the time a timer ends. One value can be about 1 MB at most.
+- A mistake inside `render` leaves an empty tab; the reason stands in Settings > Plugins.
+
 `icon` is an `<svg …>` text with `stroke="currentColor"`, 24 by 24.
 
 ## Keep it light
