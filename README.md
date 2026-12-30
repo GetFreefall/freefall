@@ -131,17 +131,6 @@ app/scripts/build-freefall.sh
 
 This puts Freefall in `/Applications`. It is not signed with a paid certificate, so macOS asks for your permission after every build.
 
-## Make the files to install
-
-GitHub makes them, under **Actions**:
-
-- **To try something:** Actions > Build > Run workflow. Choose the branch and which computers. The files are at the bottom of the run and stay for 2 days.
-- **A release:** the same on `main`, and fill in a version such as `v1.1.0` (higher than the last one) and what is new. The files land in a draft under Releases, which others only see when you press Publish. Without a version the step "Draft of the release" is skipped. An installed Freefall offers the new version within an hour after Publish. Then raise the number in `app/FREEFALL_VERSION`, so a build of your own is not older than the release.
-
-Every build is also started one time on its own kind of computer (Apple chip, Intel Mac, Windows, Windows on ARM, Linux, Linux on ARM), to see that the window, the server and the plugins answer, and then updates itself to a pretend newer version.
-
-Updates only work while this repository is public: an installed Freefall reads the releases without an account.
-
 ## Branches
 
 | Branch | What |
