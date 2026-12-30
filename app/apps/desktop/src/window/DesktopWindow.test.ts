@@ -655,6 +655,39 @@ describe("DesktopWindow", () => {
     }),
   );
 
+  it.effect("shows what it is busy with, in front, until the main window is there", () =>
+    Effect.gen(function* () {
+      const splash = makeFakeBrowserWindow();
+      const revealed: Electron.BrowserWindow[] = [];
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      yield* Effect.gen(function* () {
+        const windows = yield* DesktopWindow.DesktopWindow;
+        yield* windows.showBusySplash("Bringing your chats over…");
+        yield* Effect.yieldNow;
+        assert.include(
+          decodeURIComponent(splash.loadURL.mock.calls[0]?.[0] ?? ""),
+          "Bringing your chats over…",
+        );
+        splash.windowListeners.get("ready-to-show")?.();
+        assert.deepEqual(revealed, [splash.window]);
+        // A click on the icon meanwhile brings it back, and opens nothing else.
+        yield* windows.activate;
+        assert.equal(yield* Ref.get(createCount), 1);
+        assert.lengthOf(revealed, 2);
+      }).pipe(
+        Effect.provide(
+          layerTest({
+            window: splash.window,
+            createCount,
+            mainWindow,
+            onReveal: (window) => revealed.push(window),
+          }),
+        ),
+      );
+    }),
+  );
+
   it.effect("does not open main or splash windows once quitting has started", () =>
     Effect.gen(function* () {
       const fake = makeFakeBrowserWindow();

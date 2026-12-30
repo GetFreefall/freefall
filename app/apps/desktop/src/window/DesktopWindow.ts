@@ -145,6 +145,8 @@ export class DesktopWindow extends Context.Service<
     readonly activate: Effect.Effect<void, DesktopWindowError>;
     readonly createMainIfBackendReady: Effect.Effect<void, DesktopWindowError>;
     readonly showConnectingSplash: Effect.Effect<void>;
+    /** Freefall: says what the app is busy with before it has a window. It goes when the main window comes. */
+    readonly showBusySplash: (message: string) => Effect.Effect<void>;
     readonly handleBackendReady: (httpBaseUrl: URL) => Effect.Effect<void, DesktopWindowError>;
     readonly handleBackendNotReady: Effect.Effect<void>;
     readonly flushMainWindowBounds: Effect.Effect<void>;
@@ -285,6 +287,7 @@ export function resolveInitialMainWindowBounds(
 function buildConnectingSplashDataUrl(
   shouldUseDarkColors: boolean,
   progress: DatabaseMigrationProgress | null,
+  busyWith = "Connecting to WSL…",
 ): string {
   const background = getInitialWindowBackgroundColor(shouldUseDarkColors);
   const label = shouldUseDarkColors ? "#9ca3af" : "#6b7280";
@@ -292,7 +295,7 @@ function buildConnectingSplashDataUrl(
   const track = shouldUseDarkColors ? "rgba(248,250,252,0.18)" : "rgba(31,41,55,0.18)";
   const message = progress
     ? `Finishing update · step ${progress.current} of ${progress.total}<br><span${progress.long ? "" : ' style="visibility:hidden"'}>This step can take a while.</span>`
-    : "Connecting to WSL…";
+    : busyWith;
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'"><style>html,body{margin:0;height:100%}body{background:${background};color:${label};font-family:system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;-webkit-user-select:none;user-select:none;-webkit-app-region:drag}.spinner{width:26px;height:26px;border:3px solid ${track};border-top-color:${accent};border-radius:50%;animation:spin .8s linear infinite}.label{font-size:13px;text-align:center;line-height:1.5}@keyframes spin{to{transform:rotate(360deg)}}</style></head><body><div class="spinner"></div><div class="label">${message}</div></body></html>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
@@ -1284,7 +1287,7 @@ export const make = Effect.gen(function* () {
     yield* ensureMain;
   }).pipe(Effect.withSpan("desktop.window.createMainIfBackendReady"));
 
-  const showConnectingSplash = Effect.gen(function* () {
+  const showSplash = Effect.fn("desktop.window.showSplash")(function* (busyWith?: string) {
     if (yield* Ref.get(desktopState.quitting)) return;
     const existingSplash = yield* Ref.get(splashWindowRef);
     if (Option.isSome(existingSplash)) return;
@@ -1323,7 +1326,7 @@ export const make = Effect.gen(function* () {
       Effect.gen(function* () {
         if (splash.isDestroyed() || (yield* Ref.get(desktopState.quitting))) return;
         const progress = yield* Ref.get(desktopState.databaseMigrationProgress);
-        const url = buildConnectingSplashDataUrl(shouldUseDarkColors, progress);
+        const url = buildConnectingSplashDataUrl(shouldUseDarkColors, progress, busyWith);
         if (url === renderedUrl) return;
         const loaded = yield* Effect.promise(() =>
           splash.loadURL(url).then(
@@ -1342,15 +1345,20 @@ export const make = Effect.gen(function* () {
       );
     });
     splash.once("ready-to-show", () => {
-      if (!splash.isDestroyed()) {
-        splash.show();
-      }
+      if (splash.isDestroyed()) return;
+      // After it opened itself again, macOS has put another app in front.
+      if (busyWith !== undefined) runFork(electronWindow.reveal(splash));
+      else splash.show();
     });
     yield* logWindowInfo("connecting splash shown");
-  }).pipe(
-    Effect.catch((error) =>
-      logWindowWarning("failed to show connecting splash", { message: error.message }),
-    ),
+  });
+  const showBusySplash = (message?: string) =>
+    showSplash(message).pipe(
+      Effect.catch((error) =>
+        logWindowWarning("failed to show connecting splash", { message: error.message }),
+      ),
+    );
+  const showConnectingSplash = showBusySplash().pipe(
     Effect.withSpan("desktop.window.showConnectingSplash"),
   );
 
@@ -1418,6 +1426,7 @@ export const make = Effect.gen(function* () {
     }).pipe(Effect.withSpan("desktop.window.activate")),
     createMainIfBackendReady,
     showConnectingSplash,
+    showBusySplash,
     handleBackendReady: Effect.fn("desktop.window.handleBackendReady")(function* (httpBaseUrl) {
       backendHasStarted = true;
       yield* Ref.set(backendReadyRef, true);

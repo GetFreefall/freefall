@@ -6,6 +6,7 @@ import * as Effect from "effect/Effect";
 
 import * as DesktopHomeOwner from "../backend/DesktopHomeOwner.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
+import * as DesktopWindow from "../window/DesktopWindow.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import { resourcePath, T3_HOME } from "./FreefallPaths.ts";
 import { makeComponentLogger } from "./DesktopObservability.ts";
@@ -14,6 +15,9 @@ const { logInfo, logWarning } = makeComponentLogger("freefall-import");
 
 // The build writes "Freefall" over the original name in every text; the hard space keeps this one.
 const T3_NAME = "T3\u00A0Code";
+
+/** Copying takes seconds, and without a window it looks as if the app did not open. */
+const BUSY = "Bringing your chats over…";
 
 /** The whole of it takes seconds; a disk that hangs must not keep the app from opening. */
 const TIMEOUT_MS = 10 * 60_000;
@@ -40,6 +44,7 @@ const runImport = (script: string, args: ReadonlyArray<string>) =>
 export const run = Effect.gen(function* () {
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   const dialog = yield* ElectronDialog.ElectronDialog;
+  const windows = yield* DesktopWindow.DesktopWindow;
   const { path } = environment;
   const folder = path.join(environment.baseDir, "import");
   const script = resourcePath(environment, "import.mjs");
@@ -47,6 +52,7 @@ export const run = Effect.gen(function* () {
 
   const request = path.join(folder, "request.json");
   if (NodeFS.existsSync(request)) {
+    yield* windows.showBusySplash(BUSY);
     if (yield* DesktopHomeOwner.awaitHomeAvailable()) {
       const problem = yield* runImport(script, ["chats", ...homes, "--request", request]);
       yield* problem === undefined ? logInfo("chats imported") : logWarning("failed", { problem });
@@ -79,6 +85,7 @@ export const run = Effect.gen(function* () {
   NodeFS.mkdirSync(folder, { recursive: true });
   NodeFS.writeFileSync(asked, chosen);
   if (chosen !== "everything") return false;
+  yield* windows.showBusySplash(BUSY);
   const problem = yield* runImport(script, ["everything", ...homes]);
   if (problem !== undefined) {
     yield* logWarning("could not import everything", { problem });

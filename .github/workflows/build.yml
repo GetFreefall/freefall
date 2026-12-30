@@ -178,6 +178,9 @@ jobs:
           # With this, macOS remembers what the user allowed, also after an update.
           codesign -d -r- "$RUNNER_TEMP/Freefall.app" 2>&1 | grep -F 'designated => identifier "local.freefall.app"'
           node scripts/try-app.mjs "$RUNNER_TEMP/Freefall.app/Contents/MacOS/Freefall"
+      - name: Does it show itself while it brings chats over? (Mac)
+        if: matrix.platform == 'mac'
+        run: node scripts/try-import.mjs "$RUNNER_TEMP/Freefall.app/Contents/MacOS/Freefall"
       - name: Does it update itself? (Mac)
         if: matrix.platform == 'mac'
         run: node scripts/try-update.mjs "$RUNNER_TEMP/Freefall.app/Contents/MacOS/Freefall" out
