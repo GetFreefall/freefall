@@ -1,10 +1,16 @@
-# Freefall
+<p align="center"><img src=".github/images/icon.png" width="112" alt=""></p>
+<h1 align="center">Freefall</h1>
+<p align="center">A desktop app for coding agents: your chats, your agents, and plugins you can make yourself.<br>For Mac, Windows and Linux.</p>
+<p align="center">
+  <b><a href="https://github.com/getfreefall/freefall/releases/latest">Download</a></b> ·
+  <a href="#install">How to install it</a>: <a href="#mac">Mac</a> · <a href="#windows">Windows</a> · <a href="#linux">Linux</a>
+</p>
 
-A desktop app for coding agents: your chats, your agents, and plugins you can make yourself. For Mac, Windows and Linux. It is made and used on a Mac; the other two are only checked to install, start and update.
-
-**[Download](https://github.com/getfreefall/freefall/releases/latest)** · [How to install it](#install): [Mac](#mac) · [Windows](#windows) · [Linux](#linux)
+![You ask for a logo. The agent shows two on a card, you say yes to one, and it goes on with that.](.github/images/card.gif)
 
 **Unofficial.** Freefall is based on the source code of T3 Code and on refurnish, a different interface for it. It is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
+
+It is made and used on a Mac; the versions for Windows and Linux are only checked to install, start and update. The chats and the agent in the pictures are made up.
 
 ## What it adds
 
@@ -15,6 +21,16 @@ A desktop app for coding agents: your chats, your agents, and plugins you can ma
 - **A prompt shelf, chat faces and a dither glow.** Each has a switch.
 - **Your phone:** open Freefall over Tailscale, put it on the home screen, and get alerts when a chat is done or needs you.
 - **Import** your chats from T3 Code. It only reads them.
+
+### Say what you want, and it is a plugin
+
+An agent builds it, and you switch it on right in the chat.
+
+![You ask for a focus timer. The agent makes the plugin, you switch it on, and it counts beside the chat.](.github/images/plugin.gif)
+
+### Also on your phone
+
+<p align="center"><img src=".github/images/phone.png" width="560" alt="Freefall on a phone: the list of chats, and a chat with the new plugin."></p>
 
 ## Install
 
