@@ -143,6 +143,8 @@ Somebody can have thirty plugins. Each one has to cost nothing until it is used.
 Without the app, zip the folder yourself (`plugin.json` on top or in one folder). They add it with **Settings > Plugins > Add plugin > From a file**; a newer file with the same `id` takes the place of the older one, and settings stay.
 `"beta": true` puts "Beta" next to the name. No paths of your own computer in it, and no keys: `.check.mjs` finds the paths.
 
+For everybody: put it in the marketplace, which others see under **Settings > Plugins > Browse**. How: https://github.com/getfreefall/marketplace. The code has to be readable as you wrote it, so no bundled or minified files.
+
 ## Looks
 
 Use the app's own colors, then it fits every theme, light and dark: `var(--background)`, `var(--foreground)`, `var(--card)`, `var(--muted)`,

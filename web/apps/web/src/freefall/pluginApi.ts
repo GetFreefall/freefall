@@ -66,6 +66,10 @@ export interface Plugin {
   /** What keeps it from working on Windows, Mac and Linux alike. An older host does not say. */
   readonly notes?: readonly string[];
   readonly error: string | null;
+  /** It came from the marketplace. */
+  readonly market?: boolean;
+  /** The newer version that is there. */
+  readonly newer?: string | null;
   readonly settings: readonly PluginSetting[];
   readonly services: readonly PluginService[];
 }
@@ -153,6 +157,38 @@ export async function installPlugin(file: Blob): Promise<string> {
   });
   accept(text);
   return (JSON.parse(text) as { readonly installed: string }).installed;
+}
+
+/** A plugin in the marketplace, see resources/freefall/market.mjs. */
+export interface MarketPlugin {
+  readonly id: string;
+  readonly name: string;
+  readonly description: string;
+  readonly version: string;
+  readonly maker: string;
+  /** The day of its last change. */
+  readonly updated: string;
+  readonly picture: string | null;
+  readonly can: {
+    readonly program: boolean;
+    readonly agents: boolean;
+    readonly internet: boolean;
+    readonly addresses: readonly string[];
+  };
+}
+/** With a `problem` the list is what we read the last time, or empty. */
+export const readMarket = () =>
+  askJson<{ readonly plugins: readonly MarketPlugin[]; readonly problem: string | null }>("market");
+export const marketPicture = ({ id, version }: MarketPlugin) =>
+  `${API}/market-picture?id=${encodeURIComponent(id)}&version=${encodeURIComponent(version)}`;
+/** Adds a plugin from the marketplace, or its newer version. */
+export async function installMarketPlugin(id: string): Promise<void> {
+  accept(
+    await ask("market-install", {
+      ...post(JSON.stringify({ id })),
+      signal: AbortSignal.timeout(120_000),
+    }),
+  );
 }
 
 /** What stands in a plugin's file before it goes to somebody, see resources/freefall/share.mjs. */

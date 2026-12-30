@@ -22,6 +22,8 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import { AlertsSettings } from "./alerts/AlertsSettings";
 import { BUILT_IN, builtInOn } from "./builtIn";
 import { guideOf, openPluginMaker } from "./maker/makePlugin";
+import { Browse } from "./market/Browse";
+import { addFromMarket } from "./market/market";
 import { openChat } from "./openChat";
 import {
   askJson,
@@ -57,9 +59,31 @@ export function PluginsSettings() {
   const openFolder = useOpenFolder();
   const load = useLoad();
   const [choosing, setChoosing] = useState(false);
+  const [place, setPlace] = useState<"mine" | "browse">("mine");
   const guide = guideOf(overview.folder);
+  const choice = (
+    <ToggleGroup
+      aria-label="Which plugins"
+      value={[place]}
+      onValueChange={(next) => {
+        if (next[0] === "mine" || next[0] === "browse") setPlace(next[0]);
+      }}
+    >
+      <Toggle value="mine">Yours</Toggle>
+      <Toggle value="browse">Browse</Toggle>
+    </ToggleGroup>
+  );
+  if (place === "browse") {
+    return (
+      <SettingsPageContainer>
+        {choice}
+        <Browse />
+      </SettingsPageContainer>
+    );
+  }
   return (
     <SettingsPageContainer>
+      {choice}
       {reachable === false ? (
         <p role="alert" className="rounded-lg border px-3 py-2 text-sm text-muted-foreground">
           The plugin part of Freefall does not answer. It starts again by itself; if this stays,
@@ -92,7 +116,8 @@ export function PluginsSettings() {
         {choosing ? <LinkFolder onClose={() => setChoosing(false)} /> : null}
         {overview.plugins.length === 0 ? (
           <p className="px-3 py-3 text-sm text-muted-foreground sm:px-4">
-            None yet. A plugin can add a tab, a page, a widget in the chat, or a new look.
+            None yet. A plugin can add a tab, a page, a widget in the chat, or a new look. Find one
+            under Browse, or make your own.
           </p>
         ) : (
           overview.plugins.map((plugin) => (
@@ -272,6 +297,14 @@ function PluginRow({
   const on = overview.on[plugin.id] === true;
   const error = plugin.error ?? (on ? problem : null);
   const took = useRegistry((state) => state.loaded[plugin.id]);
+  const toggle = (
+    <Switch
+      checked={on && plugin.error === null}
+      disabled={plugin.error !== null}
+      aria-label={plugin.name}
+      onCheckedChange={(next) => void tell("switch", { id: plugin.id, on: next })}
+    />
+  );
   return (
     <SettingsRow
       foldable
@@ -288,12 +321,14 @@ function PluginRow({
       }
       description={plugin.description}
       control={
-        <Switch
-          checked={on}
-          disabled={plugin.error !== null}
-          aria-label={plugin.name}
-          onCheckedChange={(next) => void tell("switch", { id: plugin.id, on: next })}
-        />
+        plugin.newer ? (
+          <div className="flex items-center gap-2.5">
+            <UpdatePlugin id={plugin.id} version={plugin.newer} />
+            {toggle}
+          </div>
+        ) : (
+          toggle
+        )
       }
     >
       <div className="flex flex-col gap-3 pt-3">
@@ -358,6 +393,26 @@ function PluginRow({
         </div>
       </div>
     </SettingsRow>
+  );
+}
+
+/** Only for a plugin from the marketplace. The old version stays in the folder of removed plugins. */
+function UpdatePlugin({ id, version }: { readonly id: string; readonly version: string }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <Button
+      size="xs"
+      variant="outline"
+      disabled={busy}
+      onClick={() => {
+        setBusy(true);
+        void addFromMarket(id)
+          .catch(failed)
+          .finally(() => setBusy(false));
+      }}
+    >
+      {busy ? "Updating…" : `Update to ${version}`}
+    </Button>
   );
 }
 

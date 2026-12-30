@@ -14,6 +14,7 @@ import { makeAlerts } from "./alerts.mjs";
 import { agentsText } from "./forAgents.mjs";
 import { listChats } from "./import.mjs";
 import { readManifest } from "./manifest.mjs";
+import { makeMarket } from "./market.mjs";
 import { lookAtShare, packPlugin } from "./share.mjs";
 import { allowToRun, move, readLoads, startOf, stopTree, typedFolder } from "./system.mjs";
 import { readZip } from "./zip.mjs";
@@ -90,6 +91,8 @@ function readState() {
     folders: Array.isArray(raw.folders)
       ? raw.folders.filter((entry) => typeof entry === "string")
       : [],
+    /** Plugins from the marketplace, with the version that came from there. */
+    market: object(raw.market),
   };
 }
 
@@ -131,6 +134,10 @@ function readPlugins() {
       const manifest = readManifest(place.folder);
       plugin = { ...manifest, hash: fingerprint(place.folder), error: null };
       if (found.has(plugin.id)) throw new Error(`another plugin already has the id "${plugin.id}"`);
+      if (!place.linked && Object.hasOwn(state.market, plugin.id)) {
+        const reason = market.blocked(plugin.id, plugin.version);
+        if (reason !== null) plugin.error = `Switched off by the marketplace: ${reason}`;
+      }
     } catch (error) {
       const name = NodePath.basename(place.folder);
       plugin = {
@@ -197,6 +204,7 @@ function watchFolders() {
   }
 }
 
+const isFromMarket = (plugin) => !plugin.linked && Object.hasOwn(state.market, plugin.id);
 const isOn = (plugin) => plugin.error === null && state.on[plugin.id] === true;
 
 /** By "plugin/name". */
@@ -366,6 +374,8 @@ function overview() {
     style: plugin.style,
     hash: plugin.hash,
     error: plugin.error,
+    market: isFromMarket(plugin),
+    newer: isFromMarket(plugin) ? market.newer(plugin.id, plugin.version) : null,
     settings: plugin.settings,
     notes: plugin.notes,
     services: plugin.services.map((service) => {
@@ -442,6 +452,12 @@ const readData = (id) => {
   }
 };
 
+/** What goes wrong there is for the owner to read, not a fault of ours. */
+const fromMarket = (work) =>
+  work.catch((error) => {
+    throw new Refused(error.message);
+  });
+
 /** Only a folder that is in the list: the page must not be able to ask for any other. */
 function pluginIn(folder) {
   const plugin = [...findPlugins().values()].find((entry) => entry.folder === folder);
@@ -477,8 +493,11 @@ async function stopAll(id) {
   await Promise.all(ends);
 }
 
-/** Puts a plugin that somebody sent in our folder, in place of an older one with the same id. */
-async function install(bytes) {
+/**
+ * Puts a plugin that somebody sent in our folder, in place of an older one with the same id. With `wanted`
+ * it comes from the marketplace, and never takes the place of one the owner has from elsewhere.
+ */
+async function install(bytes, wanted) {
   let files;
   try {
     files = readZip(bytes);
@@ -507,11 +526,24 @@ async function install(bytes) {
       throw new Refused(error.message);
     }
     const old = findPlugins().get(plugin.id);
+    if (wanted) {
+      need(
+        plugin.id === wanted.id && plugin.version === wanted.version,
+        "The file is of another plugin than the marketplace says",
+      );
+      need(
+        !old || isFromMarket(old),
+        `You already have a plugin of your own called "${wanted.id}"`,
+      );
+    }
     need(!old?.linked, `"${plugin.name}" is already used from ${old?.folder}. Take that off first`);
     await stopAll(plugin.id);
     const place = old?.folder ?? NodePath.join(PLUGINS, plugin.id);
     if (NodeFS.existsSync(place)) putAside(place);
     move(fresh, place);
+    if (wanted) state.market[plugin.id] = plugin.version;
+    else delete state.market[plugin.id];
+    saveState();
     return plugin.id;
   } finally {
     known = null;
@@ -595,7 +627,13 @@ const ACTIONS = {
       await stopAll(plugin.id);
     }
     if (plugin.linked) state.folders = state.folders.filter((entry) => entry !== folder);
-    else putAside(folder);
+    else {
+      delete state.on[plugin.id];
+      delete state.market[plugin.id];
+      // A broken one has no id of its own.
+      delete state.market[NodePath.basename(folder)];
+      putAside(folder);
+    }
     saveState();
     known = null;
   },
@@ -734,6 +772,16 @@ const server = NodeHttp.createServer(async (request, response) => {
       }
       if (url.pathname === "/api/load") return send(response, 200, await readLoad());
       if (url.pathname === "/api/alerts") return send(response, 200, alerts.overview());
+      if (url.pathname === "/api/market") return send(response, 200, await market.list());
+      if (url.pathname === "/api/market-picture") {
+        const { name, bytes } = await fromMarket(market.picture(url.searchParams.get("id")));
+        response.writeHead(200, {
+          "Content-Type": TYPES[NodePath.extname(name).toLowerCase()] ?? "application/octet-stream",
+          "Cache-Control": "private, max-age=86400",
+          "X-Content-Type-Options": "nosniff",
+        });
+        return response.end(bytes);
+      }
       if (url.pathname === "/api/import") return send(response, 200, importOverview());
       if (url.pathname === "/api/data")
         return send(response, 200, readData(url.searchParams.get("id")));
@@ -751,6 +799,14 @@ const server = NodeHttp.createServer(async (request, response) => {
     const name = url.pathname.replace(/^\/api\//, "");
     if (request.method === "POST" && name === "install") {
       const id = await install(await bytesOf(request, MAX_PLUGIN_FILE));
+      await look();
+      return send(response, 200, { installed: id, ...newest() });
+    }
+    if (request.method === "POST" && name === "market-install") {
+      const { id } = await bodyOf(request);
+      need(typeof id === "string" && ID.test(id), "Which plugin?");
+      const { bytes, version: wanted } = await fromMarket(market.download(id));
+      await install(bytes, { id, version: wanted });
       await look();
       return send(response, 200, { installed: id, ...newest() });
     }
@@ -776,6 +832,16 @@ const server = NodeHttp.createServer(async (request, response) => {
 for (const folder of [HOME, PLUGINS, LOGS, STORAGE])
   NodeFS.mkdirSync(folder, { recursive: true, mode: 0o700 });
 state = readState();
+const market = makeMarket({
+  home: HOME,
+  write: writeWhole,
+  inUse: () => Object.keys(state.market).length > 0,
+  // Also stops one that was taken off.
+  changed() {
+    known = null;
+    void look();
+  },
+});
 const alerts = makeAlerts({
   home: HOME,
   write: writeWhole,
@@ -812,6 +878,7 @@ server.on("listening", () => {
   watchFolders();
   void look();
   alerts.start();
+  market.start();
   // The system can miss a change, or a disk comes back. Everything else goes by news.
   setInterval(() => {
     watchFolders();
@@ -825,6 +892,7 @@ function leave() {
   if (leaving) return;
   leaving = true;
   alerts.stop();
+  market.stop();
   // Another program may use one that is marked "keep"; the next start finds it on its port.
   for (const entry of running.values()) if (!JSON.parse(entry.spec).keep) stop(entry);
   try {

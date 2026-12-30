@@ -14,7 +14,7 @@ It is made and used on a Mac; the versions for Windows and Linux are only checke
 
 ## What it adds
 
-- **Plugins.** A page beside your chats, a section in the chat, a program of its own. Make one yourself, or describe it and let an agent build it. Share one as a zip.
+- **Plugins.** A page beside your chats, a section in the chat, a program of its own. Make one yourself, or describe it and let an agent build it. Share one as a zip, or in the [marketplace](https://github.com/getfreefall/marketplace) where everybody finds it: **Settings > Plugins > Browse**.
 - **Tabs** above your chats, for your own way of sorting them.
 - **Approval cards** in the chat: pick between pictures, sounds and videos an agent made.
 - **Use a frame:** pause a video, draw on it, and put it in your message.
