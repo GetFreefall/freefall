@@ -6,7 +6,8 @@
   <a href="#install">How to install it</a>: <a href="#mac">Mac</a> · <a href="#windows">Windows</a> · <a href="#linux">Linux</a>
 </p>
 
-![You ask for a logo. The agent shows two on a card, you say yes to one, and it goes on with that.](.github/images/card.gif)
+<p align="center"><img src=".github/images/film.webp" width="880" alt="The Freefall film: tabs for your chats, an approval card, drawing on a video, a plugin an agent makes, the marketplace, and Freefall on a phone."></p>
+<p align="center"><sub><a href="https://github.com/getfreefall/freefall/raw/main/.github/images/film.mp4">Download the film with sound</a> (44 seconds, 10 MB)</sub></p>
 
 **Unofficial.** Freefall is based on the source code of T3 Code and on refurnish, a different interface for it. It is not affiliated with, endorsed by or maintained by T3 Tools, Inc.
 
@@ -21,6 +22,12 @@ It is made and used on a Mac; the versions for Windows and Linux are only checke
 - **A prompt shelf, chat faces and a dither glow.** Each has a switch.
 - **Your phone:** open Freefall over Tailscale, put it on the home screen, and get alerts when a chat is done or needs you.
 - **Import** your chats from T3 Code. It only reads them.
+
+### Say yes in the chat
+
+An agent shows you what it made, and you pick.
+
+![You ask for a logo. The agent shows two on a card, you say yes to one, and it goes on with that.](.github/images/card.gif)
 
 ### Say what you want, and it is a plugin
 
