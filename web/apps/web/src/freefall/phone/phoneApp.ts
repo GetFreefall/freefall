@@ -181,9 +181,29 @@ function tapsOnlyCloseMenus() {
   );
 }
 
+/** More than this is a keyboard, less is a bar of the phone. */
+const KEYBOARD_PX = 120;
+
 /**
- * How high the page can be. An iPhone gives an app the whole screen, but versions differ in what
- * they say its height is, and it lays the keyboard over the page instead of making it smaller.
+ * Where the page goes and how high it is. `tallest` is the highest the window has been: newer
+ * iPhones make the window itself smaller for the keyboard and also slide the page up, so next to
+ * the window alone the keyboard would not show.
+ */
+export function fitScreen(now: {
+  /** The height of the window, or of the phone where the page has all of it. */
+  readonly full: number;
+  readonly tallest: number;
+  readonly view: { readonly height: number; readonly top: number; readonly scale: number } | null;
+}): { readonly height: number; readonly top: number; readonly typing: boolean } {
+  const { full, tallest, view } = now;
+  if (view && view.scale < 1.05 && Math.max(full, tallest) - view.height > KEYBOARD_PX)
+    return { height: Math.round(view.height), top: Math.round(view.top), typing: true };
+  return { height: Math.round(full), top: 0, typing: false };
+}
+
+/**
+ * An iPhone gives an app the whole screen, but versions differ in what they say its height is, and
+ * in whether the keyboard lies over the page or makes it smaller.
  */
 function followScreen() {
   const view = window.visualViewport;
@@ -191,17 +211,25 @@ function followScreen() {
   const probe = document.createElement("div");
   probe.style.cssText = "position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top)";
   document.body.append(probe);
+  let width = 0;
+  let tallest = 0;
   const measure = () => {
+    // Held the other way, the phone starts again.
+    if (window.innerWidth !== width) tallest = 0;
+    width = window.innerWidth;
+    tallest = Math.max(tallest, window.innerHeight);
     const underClock = Number.parseFloat(getComputedStyle(probe).paddingTop) > 0;
-    const upright = window.innerHeight > window.innerWidth;
-    const full =
-      underClock && upright && "standalone" in navigator
-        ? window.screen.height
-        : window.innerHeight;
-    // Less than this is a bar of the phone, not a keyboard.
-    const typing = view !== null && view.scale < 1.05 && full - view.height > 120;
-    root.style.setProperty("--phone-height", `${Math.round(typing ? view.height : full)}px`);
-    root.style.setProperty("--phone-top", `${typing ? Math.round(view.offsetTop) : 0}px`);
+    const upright = tallest > width;
+    const { height, top, typing } = fitScreen({
+      full:
+        underClock && upright && "standalone" in navigator
+          ? window.screen.height
+          : window.innerHeight,
+      tallest,
+      view: view && { height: view.height, top: view.offsetTop, scale: view.scale },
+    });
+    root.style.setProperty("--phone-height", `${height}px`);
+    root.style.setProperty("--phone-top", `${top}px`);
     root.toggleAttribute("data-phone-typing", typing);
     if (typing && window.scrollY > 0) window.scrollTo(0, 0);
   };
