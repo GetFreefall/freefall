@@ -181,6 +181,25 @@ function tapsOnlyCloseMenus() {
   );
 }
 
+const TYPED_IN =
+  'textarea, [contenteditable="true"], input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"])';
+
+/**
+ * An iPhone slides the whole page up when the keyboard would cover the field that is tapped, and
+ * the screen is empty until `followScreen` puts it back. A field that has the focus already is left
+ * where it is. Not a moment earlier than this: the same press then puts the cursor at the finger.
+ */
+function keepStillForKeyboard() {
+  document.addEventListener(
+    "mousedown",
+    ({ target }) => {
+      const field = target instanceof Element ? target.closest<HTMLElement>(TYPED_IN) : null;
+      if (field && field !== document.activeElement) field.focus({ preventScroll: true });
+    },
+    { capture: true },
+  );
+}
+
 /** More than this is a keyboard, less is a bar of the phone. */
 const KEYBOARD_PX = 120;
 
@@ -213,6 +232,7 @@ function followScreen() {
   document.body.append(probe);
   let width = 0;
   let tallest = 0;
+  let typingHeight = 0;
   const measure = () => {
     // Held the other way, the phone starts again.
     if (window.innerWidth !== width) tallest = 0;
@@ -232,6 +252,13 @@ function followScreen() {
     root.style.setProperty("--phone-top", `${top}px`);
     root.toggleAttribute("data-phone-typing", typing);
     if (typing && window.scrollY > 0) window.scrollTo(0, 0);
+    // Low on a long page, the field is now under the edge.
+    if (typing && height !== typingHeight)
+      requestAnimationFrame(() => {
+        const field = document.activeElement;
+        if (field?.matches(TYPED_IN)) field.scrollIntoView({ block: "nearest" });
+      });
+    typingHeight = typing ? height : 0;
   };
   measure();
   view?.addEventListener("resize", measure);
@@ -258,5 +285,6 @@ export function startPhoneApp(router: AnyRouter) {
   );
   holdOpensMenu();
   tapsOnlyCloseMenus();
+  keepStillForKeyboard();
   followScreen();
 }

@@ -64,6 +64,25 @@ html[data-phone-app][data-phone-app] {
     height: 6px;
   }
 
+  html[data-phone-typing] :focus {
+    scroll-margin-block: 16px;
+  }
+  /* Windows are no part of the page, so they have to stay above the keyboard themselves. */
+  html[data-phone-typing]
+    :is(
+      [data-slot="dialog-viewport"],
+      [data-slot="alert-dialog-viewport"],
+      [data-slot="sheet-viewport"],
+      [data-slot="command-dialog-viewport"],
+      [data-app-route-modal]
+    ) {
+    inset: var(--phone-top) 0 auto;
+    height: var(--phone-height);
+  }
+  html[data-phone-typing] :is([data-slot="dialog-viewport"], [data-slot="alert-dialog-viewport"]) {
+    padding-top: 8px;
+  }
+
   /* Glass */
   html[data-phone-app] [data-phone-glass] {
     background: var(--phone-glass);

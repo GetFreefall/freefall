@@ -107,6 +107,7 @@ export function AppRouteModal({
       <DialogPrimitive.Portal>
         <DialogBackdrop />
         <DialogPrimitive.Viewport
+          data-app-route-modal
           style={
             {
               "--app-modal-titlebar-height": `${nativeTitlebarHeight}px`,
